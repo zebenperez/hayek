@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth.models import User, Group
 from django.db import models
 from django.utils.translation import gettext_lazy as _ 
+from django.utils import timezone
 
 import datetime
 
@@ -26,8 +27,15 @@ def hours_mins(minutes):
     return hours, minutes
 
 '''
-    AUX
+    CARS
 '''
+class Car(models.Model):
+    plate = models.CharField(max_length=255, verbose_name = _('Matrícula'), default="")
+    name = models.CharField(max_length=255, verbose_name = _('Nombre'), default="")
+
+    class Meta:
+        verbose_name = _('Coche')
+        verbose_name_plural = _('Coches')
 
 '''
     EMPLOYEE
@@ -53,61 +61,6 @@ class Employee(models.Model):
             self.user.username = self.email
             self.user.save()
 
-#    def worked_time(self, ini_date, end_date):
-#        try:
-#            idate = "{} 00:00".format(ini_date)
-#            edate = "{} 23:59".format(end_date)
-#            item_list = self.assistances.filter(ini_date__gte=idate, end_date__lte=edate)
-#            #item_list = self.assistances.filter(ini_date__gte=ini_date, end_date__lte=end_date)
-#            hours = 0
-#            minutes = 0
-#            for item in item_list:
-#                if item.finish:
-#                    diff = item.end_date - item.ini_date
-#                    days, seconds = diff.days, diff.seconds
-#                    hours += seconds // 3600
-#                    minutes += (seconds % 3600) // 60
-#                    #hours = days * 24 + seconds // 3600
-#                    #seconds = seconds % 60
-#            if minutes > 59:
-#                hours += minutes // 60
-#                minutes = minutes % 60
-#            return hours, minutes
-#            #return "{}:{}".format(hours, minutes) 
-#            #return "{} horas y {}  minutos".format(hours, minutes) 
-#        except Exception as e:
-#            print(e)
-#            return 0, 0
-#
-#    def client_worked_time(self, client, ini_date, end_date):
-#        idate = "{} 00:00".format(ini_date)
-#        edate = "{} 23:59".format(end_date)
-#        item_list = self.assistances.filter(ini_date__gte=idate, end_date__lte=edate, client__id=client)
-#        hours = 0
-#        minutes = 0
-#        for item in item_list:
-#            if item.finish:
-#                diff = item.end_date - item.ini_date
-#                days, seconds = diff.days, diff.seconds
-#                hours += seconds // 3600
-#                minutes += (seconds % 3600) // 60
-#                #hours = days * 24 + seconds // 3600
-#                #seconds = seconds % 60
-#        if minutes > 59:
-#            hours += minutes // 60
-#            minutes = minutes % 60
-#        return hours, minutes
-# 
-#    def client_work(self, client):
-#        item_list = self.timetables.filter(client__id=client)
-#        mins = 0
-#        for item in item_list:
-#            try:
-#                mins += sub_hours(item.end, item.ini)
-#            except Exception as e:
-#                mins += 0
-#        return hours_mins(mins)
- 
     def clients(self):
         dic = {}
         for item in self.timetables.all():
@@ -125,6 +78,33 @@ class Employee(models.Model):
         verbose_name = _('Empleado')
         verbose_name_plural = _('Empleados')
         ordering = ["name"]
+
+class EmployeeCar(models.Model):
+    km = models.FloatField(verbose_name = _('Kilómetros'), default=0)
+    date = models.DateField(verbose_name = _('Fecha'), default=timezone.now)
+    car = models.ForeignKey(Car, verbose_name=_('Coche'), on_delete=models.SET_NULL, null=True, related_name="employees")
+    employee = models.ForeignKey(Employee, verbose_name=_('Empleado'), on_delete=models.SET_NULL, null=True, related_name="cars")
+
+    #def __str__(self):
+    #    return self.name
+
+    class Meta:
+        verbose_name = _('Coche empleado')
+        verbose_name_plural = _('Coches empleado')
+
+class EmployeeCarGas(models.Model):
+    km = models.FloatField(verbose_name = _('Kilómetros'), default=0)
+    date = models.DateField(verbose_name = _('Fecha'), default=timezone.now)
+    amount = models.FloatField(verbose_name = _('Cantidad'), default=0)
+    employeecar = models.ForeignKey(EmployeeCar, verbose_name=_(''), on_delete=models.SET_NULL, null=True, related_name="car_gas")
+
+    #def __str__(self):
+    #    return self.name
+
+    class Meta:
+        verbose_name = _('Gasolina')
+        verbose_name_plural = _('Gasolina')
+
 
 '''
     CLIENTS
@@ -200,8 +180,9 @@ class ServiceType(models.Model):
 class ClientContract(models.Model):
     code = models.CharField(max_length=50, verbose_name = _('Código'), default="")
     porta = models.IntegerField(verbose_name = _('Portacebos'), default=0)
-    ini = models.DateField(max_length=10, verbose_name = _('Hora de inicio'), default=datetime.datetime.today())
-    end = models.DateField(max_length=10, verbose_name = _('Hora de fin'), default=datetime.datetime.today())
+    porta_ext = models.IntegerField(verbose_name = _('Portacebos Externos'), default=0)
+    ini = models.DateField(max_length=10, verbose_name = _('Hora de inicio'), default=timezone.now)
+    end = models.DateField(max_length=10, verbose_name = _('Hora de fin'), default=timezone.now)
     client = models.ForeignKey(Client,verbose_name=_('Cliente'),on_delete=models.SET_NULL,null=True,related_name="contracts")
 
     #def __str__(self):
@@ -214,38 +195,40 @@ class ClientContract(models.Model):
     class Meta:
         verbose_name = _('Contrato')
         verbose_name_plural = _('Contratos')
-        ordering = ["ini",]
+        ordering = ["-ini",]
 
-class ClientContractServiceType(models.Model):
-    services = models.IntegerField(verbose_name = _('Número de servicios'), default=0)
-    contract = models.ForeignKey(ClientContract,verbose_name=_('Contrato Cliente'),on_delete=models.SET_NULL,null=True,related_name="service_types")
-    service_type = models.ForeignKey(ServiceType,verbose_name=_('Tipo de servicio'),on_delete=models.SET_NULL,null=True,related_name="client_contracts")
-
-    #def __str__(self):
-    #    return self.name
-
-    def create_services(self):
-        ini = self.contract.ini
-        end = self.contract.end
-        if isinstance(ini, str):
-            ini = datetime.datetime.strptime(ini, "%Y-%m-%d")
-        if isinstance(end, str):
-            end = datetime.datetime.strptime(end, "%Y-%m-%d")
-
-        delta = end - ini
-        step = delta / (self.services)
-        for i in range(self.services):
-            date = ini + i * step
-            #print(f'client={self.contract.client}, ini_date={date}, end_date={date}, service_type={self.service_type}')
-            s = Service.objects.create(client=self.contract.client, contract=self.contract, ini_date=date, end_date=date, service_type=self.service_type)
-
-    def get_services(self):
-        return Service.objects.filter(contract=self.contract, service_type=self.service_type, ini_date__range=(self.contract.ini,self.contract.end)).order_by("id")
-
-    class Meta:
-        verbose_name = _('Servicio del contrato')
-        verbose_name_plural = _('Servicios del Contrato')
-
+#class ClientContractServiceType(models.Model):
+#    services = models.IntegerField(verbose_name = _('Número de servicios'), default=0)
+#    contract = models.ForeignKey(ClientContract,verbose_name=_('Contrato Cliente'),on_delete=models.SET_NULL,null=True,related_name="service_types")
+#    service_type = models.ForeignKey(ServiceType,verbose_name=_('Tipo de servicio'),on_delete=models.SET_NULL,null=True,related_name="client_contracts")
+#
+#    #def __str__(self):
+#    #    return self.name
+#
+#    def create_services(self):
+#        ini = self.contract.ini
+#        end = self.contract.end
+#        if isinstance(ini, str):
+#            ini = datetime.datetime.strptime(ini, "%Y-%m-%d")
+#        if isinstance(end, str):
+#            end = datetime.datetime.strptime(end, "%Y-%m-%d")
+#
+#        delta = end - ini
+#        step = delta / (self.services)
+#        for i in range(self.services):
+#            date = ini + i * step
+#            #print(f'client={self.contract.client}, ini_date={date}, end_date={date}, service_type={self.service_type}')
+#            s = Service.objects.create(client=self.contract.client, contract=self.contract, date=date, service_type=self.service_type)
+#            #s = Service.objects.create(client=self.contract.client, contract=self.contract, ini_date=date, end_date=date, service_type=self.service_type)
+#
+#    def get_services(self):
+#        return Service.objects.filter(contract=self.contract, service_type=self.service_type, date__range=(self.contract.ini,self.contract.end)).order_by("id")
+#        #return Service.objects.filter(contract=self.contract, service_type=self.service_type, ini_date__range=(self.contract.ini,self.contract.end)).order_by("id")
+#
+#    class Meta:
+#        verbose_name = _('Servicio del contrato')
+#        verbose_name_plural = _('Servicios del Contrato')
+#
 
 '''
     SERVICES 
@@ -290,8 +273,9 @@ def upload_sign(instance, filename):
 
 class Service(models.Model):
     deleted = models.BooleanField(default=False, verbose_name=_('Borrado'), null=True);
-    ini_date = models.DateTimeField(default=datetime.datetime.now(), null=True, verbose_name=_('Inicio'))
-    end_date = models.DateTimeField(default=datetime.datetime.now(), null=True, verbose_name=_('Fin'))
+    date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fecha'))
+    #ini_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Inicio'))
+    #end_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fin'))
     place_notes = models.TextField(verbose_name = _('Notas'), null=True, default='')
     clean_notes = models.TextField(verbose_name = _('Notas del empleado'), null=True, default='')
     sign = models.ImageField(upload_to=upload_sign, blank=True, verbose_name="Firma", help_text="Select file to upload")
@@ -339,7 +323,7 @@ class Incident(models.Model):
     code = models.CharField(max_length=10, verbose_name=_('Código'))
     subject = models.CharField(max_length=255, verbose_name=_('Asunto'))
     description = models.TextField(verbose_name=_('Descripción'), default='', blank=True, null=True)
-    creation_date = models.DateTimeField(default=datetime.datetime.now(), verbose_name=_('Creado el'))
+    creation_date = models.DateTimeField(default=timezone.now, verbose_name=_('Creado el'))
     closed_date = models.DateTimeField(default=datetime.datetime.max, blank=True, null=True, verbose_name=_('Cerrado el'))
 
     owner = models.ForeignKey(User, on_delete=models.CASCADE, blank=False, null=False, verbose_name=_('Creada por'))
@@ -355,4 +339,39 @@ class Incident(models.Model):
 
     def __str__(self):
         return self.subject
+
+'''
+    Items
+'''
+class Item(models.Model):
+    amount = models.IntegerField(verbose_name=_('Stock'), default=0)
+    name = models.CharField(max_length=255, verbose_name=_('Nombre'), default='')
+    description = models.TextField(verbose_name=_('Descripción'), default='', blank=True, null=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = _('Material')
+        verbose_name_plural = _('Materiales')
+        ordering = ['name']
+
+'''
+    Budget
+'''
+class Budget(models.Model):
+    duration = models.CharField(max_length=255, verbose_name=_('Nombre'), default='')
+    amount = models.FloatField(verbose_name=_('Importe'), default=0)
+
+    service_type = models.ForeignKey(ServiceType,verbose_name=_('Tipo de servicio'),on_delete=models.SET_NULL,null=True)
+    client = models.ForeignKey(Client,verbose_name=_('Cliente'),on_delete=models.SET_NULL,null=True,related_name="budgets")
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = _('Contrato')
+        verbose_name_plural = _('Contratos')
+        ordering = ['-id']
+
 

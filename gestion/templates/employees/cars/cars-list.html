@@ -1,0 +1,39 @@
+{% load i18n gestion_tags %}
+
+
+<div class="d-none d-lg-block"> 
+    <div class="row main-th py-3 m-0">
+        <div class="col-3"> {% trans 'Nombre' %} </div>
+        <div class="col-2"> {% trans 'Matrícula' %} </div>
+        <div class="col-2"> {% trans 'Kilometros' %} </div>
+        <div class="col-3"> {% trans 'Gasolina' %} </div>
+        <div class="col-2"></div>
+    </div>
+
+    {% for item in obj.cars.all %}
+        <div class="row list-item pt-2 pb-2 m-0" id="row_{{item.id}}">
+            <div class="col-3">{{ item.car.name|default:"---" }}</div>
+            <div class="col-2">{{ item.car.plate|default:"" }}</div>
+            <div class="col-2">{{ item.km|default:"" }}</div>
+            <div class="col-3">
+                {% for gas in item.car_gas.all %}
+                    {{gas.amount}} € - {{gas.km}} Km ({{gas.date|date:"d-m-Y"}}) 
+                    <a class="btn btn-xs ark" data-url="{%url "employees-cars-gas-remove"%}" data-target="cars-list" 
+                        data-obj_id="{{gas.id}}" title="{% trans 'Borrar' %}" 
+                        data-confirm="{% trans "Are you sure to remove this element?" %}"> <i class="fas fa-trash"></i></a> 
+                    <br/>
+                {% endfor %}
+            </div>
+            <div class="col-2 text-right">
+                <a class="btn btn-xs ark" data-url="{%url "employees-cars-gas-form"%}" data-target-modal="common-modal" 
+                    data-obj_id="{{item.id}}" title="{%trans 'Gasolina'%}"><i class="fas fa-gas-pump"></i></a> 
+                <a class="btn btn-xs ark" data-url="{%url "employees-cars-form"%}" data-target-modal="common-modal" 
+                    data-obj_id="{{item.id}}" data-employee="{{obj.id}}" title="{% trans 'Editar' %}"><i class="fas fa-edit"></i></a> 
+                <a class="btn btn-xs ark" data-url="{%url "employees-cars-remove"%}" data-target="cars-list" data-obj_id="{{item.id}}" 
+                    title="{% trans 'Borrar' %}" data-confirm="{% trans "Are you sure to remove this element?" %}">
+                    <i class="fas fa-trash"></i></a> 
+            </div>
+        </div>
+    {% endfor %}
+</div>
+

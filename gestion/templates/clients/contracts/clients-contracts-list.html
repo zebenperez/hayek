@@ -1,13 +1,16 @@
-{% load i18n static gestion_tags%}
+{% load i18n static gestion_tags %}
 
 {% for item in obj.contracts.all %}
-    <div class="card">
-        <div class="card-header">
+    <div class="card mb-1">
+        <div class="card-header toggle-btn" data-target="body-{{item.id}}" data-id-change="icon-{{item.id}}"
+            data-text='<i class="fas fa-plus"></i>' data-text-alt='<i class="fas fa-minus"></i>'>
             <div class="row">
-                <div class="col-4"> {% trans 'Código' %}: {{item.code}} </div>
+                <div class="col-1" id="icon-{{item.id}}"><i class="fas fa-plus"></i></div>
+                <div class="col-2"> {% trans 'Código' %}: {{item.code}} </div>
                 <div class="col-2"> {% trans 'Inicio' %}: {{item.ini|date:"d-m-Y"}} </div>
                 <div class="col-2"> {% trans 'Fin' %}: {{item.end|date:"d-m-Y"}} </div>
-                <div class="col-2"> {% trans 'Portacebos' %}: {{item.porta}} </div>
+                <div class="col-3"> 
+                    {%trans 'Portacebos internos'%}: {{item.porta}} - {%trans 'Portacebos externos'%}: {{item.porta_ext}}</div>
                 <div class="col-2 text-right"> 
                     <a class="btn btn-xs ark" data-url="{% url "clients-contracts-clone" %}" data-target="client-contracts-list" 
                         data-obj_id="{{item.id}}" title="{% trans 'Clonar' %}" 
@@ -21,25 +24,25 @@
                 </div>
             </div>
         </div>
-        <div class="card-body">
-            {% for ser in item.service_types.all %}
-                <strong>{{ser.service_type.name}} ({{ser.services}})</strong><br/>
-                {% for s in ser.get_services %}
-                    <div class="row">
-                        <div class="col-3"> {% trans 'Empleado' %}: {{s.employee.name|default:""}} </div>
-                        <div class="col-3"> {% trans 'Fecha de inicio' %}: {{s.ini_date|date:"d-m-Y"}} </div>
-                        <div class="col-3"> {% trans 'Fecha de fin' %}: {{s.end_date|date:"d-m-Y"}} </div>
-                        <div class="col-3"> 
-                            <a class="btn btn-xs ark" data-url="{% url "services-form" %}" data-target-modal="common-modal" 
-                                data-obj_id="{{s.id}}" data-contract="True" title="{%trans 'Editar'%}"><i class="fas fa-edit"></i></a> 
-                            <a class="btn btn-xs ark" data-url="{% url "clients-contracts-service-remove" %}" 
-                                data-target="client-contracts-list" data-obj_id="{{s.id}}" title="{% trans 'Borrar' %}" 
-                                data-confirm="{% trans "Are you sure to remove this element?" %}"> <i class="fas fa-trash"></i></a> 
- 
-                        </div>
-                    </div>
+        <div class="card-body hide" id="body-{{item.id}}">
+            <div class="row">
+                {% for service in service_list %} 
+                    <div class="col-3 p-1">
+	  	                <div class="treatment-box">
+                            <div class="row service-title">
+                                <div class="col-10 pt-1 pb-2"><strong><span class="primary">{{service.name}}</span></strong></div>
+                                <div class="col-2 pt-2 pb-2 text-center">
+                                    <a class="btn btn-xs ark p-0" data-url="{% url "clients-contracts-service-add" %}" 
+                                        data-target="services-{{item.id}}-{{service.id}}" data-obj_id="{{item.id}}" 
+                                        data-service="{{service.id}}" title="{% trans 'Añadir' %}"> <i class="fas fa-plus"></i></a> 
+                                </div>
+                                {#<div class="col-2 pt-1 pb-2 text-center"><strong><span class="primary">({{ser.services}})</span></strong></div>#}
+	                        </div>
+                            <div id="services-{{item.id}}-{{service.id}}"> {% clients_contracts_services item service %} </div>
+	                    </div>
+	                </div>
                 {% endfor %}
-            {% endfor %}
+           </div>
         </div>
     </div>
 {% endfor %}

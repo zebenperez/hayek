@@ -41,6 +41,17 @@
     </div>
 
     <div class="row justify-center">
+        <div class="col-6"> <div class="greybox-sm p-1"> {% trans "Fecha" %}
+            <input type="date" class="form-control" id="date" name="date" value="{{obj.date|local_time|date:"Y-m-d"}}"/> 
+        </div></div>
+
+        <div class="col-3"> <div class="greybox-sm p-1"> {% trans "Hora" %}
+            <input type="time" class="form-control" id="time" name="time" value="{{obj.date|local_time|date:"H:i"}}"/> 
+        </div> </div>
+    </div>
+
+    {%comment%}
+    <div class="row justify-center">
         <div class="col-3"> <div class="greybox-sm p-1"> {% trans "Fecha Entrada" %}
             <input type="date" class="form-control" id="ini_date" name="ini_date" value="{{obj.ini_date|local_time|date:"Y-m-d"}}"/> 
         </div></div>
@@ -57,11 +68,12 @@
             <input type="time" class="form-control" id="end_time" name="end_time" value="{{obj.end_date|local_time|date:"H:i"}}"/> 
         </div> </div>
     </div>
+    {%endcomment%}
 
     <div class="d-flex justify-content-end p-2">
         <button class="btn btn-primary saveform" data-bs-dismiss="modal" data-form="form-save" 
-            {%if contract != ""%}data-target="client-contracts-list"{%else%}data-target="item-list"{%endif%}>
-            {% trans "Guardar" %}</button>
+            {%if contract != ""%}data-target="services-{{obj.contract.id}}-{{obj.service_type.id}}"
+            {%else%}data-target="item-list"{%endif%}>{% trans "Guardar" %}</button>
         {%comment%}
         <button type="button" class="btn btn-primary ark" data-bs-dismiss="modal" data-url="{% url "index" %}"
             data-target="emp-list">{% trans "Guardar" %}</button>

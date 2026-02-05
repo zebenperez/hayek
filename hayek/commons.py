@@ -2,6 +2,7 @@ from django.apps import apps
 from django.conf import settings
 from django.http import HttpResponse
 from PIL import Image
+from zoneinfo import ZoneInfo
 
 import sys, datetime, json, string, random, unicodedata, qrcode, io, csv
 
@@ -35,6 +36,14 @@ def get_or_none_str(app_name, model_name, value, field="pk"):
         return obj
     except Exception as e:
         #logger.error("(get_object): %s" % e)
+        return None
+
+def create_obj_str(app_name, model_name):
+    try:
+        model = apps.get_model(app_name, model_name)
+        obj = model.objects.create()
+        return obj
+    except Exception as e:
         return None
 
 def set_obj_field(obj, field, value):
@@ -163,7 +172,7 @@ def csv_export(header, values, file_name="csv_file"):
         return HttpResponse("Error: {}".format(e))
 
 def get_local_date(date, time):
-    d = datetime.strptime("{} {}".format(date, time), "%Y-%m-%d %H:%M")
+    d = datetime.datetime.strptime("{} {}".format(date, time), "%Y-%m-%d %H:%M")
     d = d.replace(tzinfo=ZoneInfo("Atlantic/Canary"))
     d = d.astimezone(ZoneInfo("UTC"))
     return d 

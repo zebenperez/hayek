@@ -1,0 +1,52 @@
+{% load i18n %}
+
+<div class="row modal-head m-0">
+    <div class="col-11"><i class="fa fa-medkit orange"></i>&nbsp; {% trans 'Material' %} </div>
+    <div class="col-1">
+        <div class="d-flex justify-content-end"> 
+            <button type="button" class="btn btn-lg" data-bs-dismiss="modal" title="{% trans "Close" %}">
+            <i class="fas fa-times"></i></button> </div>
+    </div>
+</div>
+
+<div id="div-notification"></div>
+
+<div class="row justify-center">
+    <div class="col-5">
+        <div class="greybox-sm p-1">
+            {% trans "Nombre" %}
+            <input type="text" class="form-control autosave" id="name" name="name" value="{{obj.name}}" 
+                title="{{obj.name}}" data-model-name="gestion.item" data-obj-id="{{obj.id}}" data-url="{%url "autosave_field"%}" 
+                data-target="div-notification" placeholder="Nombre..." /> <span id="name__msg"></span>
+        </div>
+    </div>
+    <div class="col-5">
+        <div class="greybox-sm p-1">
+            {% trans "Descripción" %}
+            <input type="text" class="form-control autosave" id="description" name="description" value="{{obj.description}}" 
+                title="{{obj.description}}" data-model-name="gestion.item" data-obj-id="{{obj.id}}" data-url="{%url "autosave_field"%}"
+                data-target="div-notification" placeholder="Descripción..." /> <span id="description__msg"></span>
+        </div>
+    </div>
+    <div class="col-2">
+        <div class="greybox-sm p-1">
+            {% trans "Cantidad" %}
+            <input type="number" class="form-control autosave" id="amount" name="amount" value="{{obj.amount}}" 
+                title="{{obj.amount}}" data-model-name="gestion.item" data-obj-id="{{obj.id}}" data-url="{%url "autosave_field"%}" 
+                data-target="div-notification" placeholder="Stock..." /> <span id="amount__msg"></span>
+        </div>
+    </div>
+</div>
+ 
+<div class="d-flex justify-content-end p-2">
+    <button type="button" class="btn btn-danger mx-2" data-bs-dismiss="modal">{% trans "Cancelar" %}</button>
+    {% if obj %}
+        <button type="button" class="btn btn-primary ark" data-bs-dismiss="modal" data-url="{% url "items-list" %}"
+            data-target="items-list">{% trans "Guardar" %}</button>
+    {% else %}
+        <button type="button" class="btn btn-primary ark_new_obj" data-bs-dismiss="modal" data-url="{% url "items-list" %}"
+            data-target="items-list" data-url-save="{% url "autosave_fields" %}" data-args-save="name,description,amount"
+            data-model-name="gestion.item"> {% trans "Guardar" %}</button>
+    {% endif %}
+</div>
+

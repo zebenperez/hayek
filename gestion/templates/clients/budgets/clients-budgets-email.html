@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load i18n static gestion_tags%}
+
+{% block central_content %}
+    <div class="content mt-4">
+        <div class="toolbar-content p-3">
+            <a class="btn btn-sm new" href="{%url "clients-budgets" obj.client.id%}"> 
+                <i class="fas fa-arrow-left"></i> {% trans 'Volver' %}</a> 
+        </div>
+        <div class="alert alert-success">{% trans "Correo electrónico enviado correctamente" %}</div>
+    </div>
+ 
+    {% include "common-modal.html" %}
+{% endblock central_content %}

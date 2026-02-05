@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Presupuesto</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            /*background: #f7f7f7;*/
+        }
+	.header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 11px;
+        }
+	.header img {
+	    width: 80px;
+	}
+        .presupuesto {
+            max-width: 800px;
+            margin: auto;
+            background: #ffffff;
+        /*    padding: 20px;
+            border: 1px solid #ddd;*/
+        }
+        h1 {
+            text-align: left;
+	    font-size: 20px;
+            margin-bottom: 5px;
+        }
+        .info {
+            display: grid;
+	    grid-template-columns: 50% 50%;
+            justify-content: space-between;
+        }
+	
+	.budget-details {
+            font-size: 13px;
+	}
+	.client-details {
+	    border:1px solid #999;
+            font-size: 12px;
+	    padding:5px;
+	}
+        table {
+            width: 100%;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        table, th, td {
+            border: 1px solid #999;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #ebebff;
+        }
+	.text-left {
+	    text-align:left;
+	}
+	.text-center {
+	    text-align:center;
+	}
+	.text-right {
+	    text-align:right;
+	}
+
+        .totales {
+            border: none;
+            margin-top: 20px;
+            width: 250px;
+            float: right;
+        }
+        .totales td {
+            border: none;
+            padding: 5px;
+        }
+        .totales .label {
+            text-align: right;
+        }
+	.bg-grey {
+	    background: #dfdfdf;
+	}
+        .firma {
+	    width: 100%;
+            margin-top: 100px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+	    position:fixed;
+	    bottom: 150px;
+	    gap: 25px;
+        }
+        .linea {
+            border-top: 1px solid #000;
+            width: 250px;
+            text-align: center;
+            padding-top: 5px;
+        }
+	.obv {
+            font-size: 12px;
+	    width: 100%;
+	    height: 30px;
+	    line-height: 30px;
+	    position:absolute;
+	    bottom:0;
+	}
+
+        .acciones {
+            max-width: 800px;
+            margin: auto;
+            text-align: right;
+            margin-bottom: 10px;
+        }
+
+        .btn-pdf {
+            background: linear-gradient(135deg, #4f46e5, #3b82f6);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            transition: all 0.2s ease;
+        }
+
+        .btn-pdf:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+            background: linear-gradient(135deg, #4338ca, #2563eb);
+        }
+
+        .btn-pdf:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+    {#<div class="acciones"> <button class="btn-pdf" onclick="generarPDF()"> ⬇ Descargar PDF </button> </div>#}
+    <div class="presupuesto">
+	<div class="header">
+            <div>
+                HAYEK CONTROL DE PLAGAS, S.L.<br>
+                Calle Durazno 15, 38350 – Tacoronte. Santa Cruz de Tenerife.<br>
+		CIF B76710938<br>
+		Email: dddhayek@gmail.com<br>
+		Tel: 922981075<br>
+		Web: www.controldeplagashayek.com
+            </div>
+            <div>
+	    	<img src="/static/images/logo-hayek.png" width="80px">
+            </div>
+        </div>
+
+
+        <div class="info">
+            <div class="budget-details">
+        	<h1>PRESUPUESTO</h1>
+		<strong>N° Presupuesto:</strong> {{obj.id}}<br>
+                <strong>Fecha:</strong> {{date|date:"d-m-Y"}}<br>
+            </div>
+            <div class="client-details">
+		{{obj.client.name}}<br><br>
+                {{obj.client.address}}<br>
+
+            </div>
+        </div><br>
+
+        <table>
+            <thead>
+                <tr>
+                    <th class="text-center">#</th>
+                    <th class="text-left">Descripción</th>
+                    <th class="text-center">Cant.</th>
+                    <th class="text-right">Precio Unit.</th>
+                    <th class="text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center">1</td>
+                    <td class="text-left">{{obj.service_type.name}}</td>
+                    <td class="text-center">1</td>
+                    <td class="text-right">{{obj.amount}} €</td>
+                    <td class="text-right">{{obj.amount}} €</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <table class="totales">
+            <tr>
+                <td class="text-left">Subtotal:</td>
+                <td class="text-right">{{obj.amount}} €</td>
+            </tr>
+            <tr>
+                <td class="text-left">Impuestos:</td>
+                <td class="text-right">0.00 €</td>
+            </tr>
+            <tr>
+                <td class="text-left bg-grey"><strong>Total:</strong></td>
+                <td class="text-right bg-grey"><strong>{{obj.amount}} €</strong></td>
+            </tr>
+        </table>
+
+        <div style="clear: both;"></div><br>
+
+        <div class="firma">
+            <div class="linea">Firma Empresa</div>
+            <div class="linea">Firma Cliente</div>
+        </div><br>
+	    
+	<div class="obv"><strong>Observaciones:</strong> Presupuesto válido por 15 días.</div>
+        
+    </div>
+
+    {%comment%}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+    function generarPDF() {
+        const elemento = document.querySelector(".presupuesto");
+
+        const opciones = {
+            margin: [10, 10, 10, 10],
+            filename: 'presupuesto.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opciones).from(elemento).save();
+    }
+    </script>
+    {%endcomment%}
+
+</body>
+</html>
+

@@ -45,26 +45,25 @@ def current(context, url, **kwargs):
     except:
         return ""
 
-@register.simple_tag()
-def get_worked_time(emp, ini_date, end_date):
-    hours, minutes = emp.worked_time(ini_date, end_date)
-    return "{} horas y {} minutos".format(hours, minutes)
-
-@register.simple_tag()
-def get_client_worked_time(emp, client, ini_date, end_date):
-    hours, minutes = emp.client_worked_time(client, ini_date, end_date)
-    return "{} horas y {} minutos".format(hours, minutes)
-
-@register.simple_tag()
-def get_client_work(emp, client):
-    hours, mins = emp.client_work(client)
-    return f"{hours} horas {mins} minutos"
-
-@register.simple_tag()
-def get_client_assigned_work(client):
-    hours, mins = client.assigned_work()
-    return f"{hours} horas {mins} minutos"
-
+#@register.simple_tag()
+#def get_worked_time(emp, ini_date, end_date):
+#    hours, minutes = emp.worked_time(ini_date, end_date)
+#    return "{} horas y {} minutos".format(hours, minutes)
+#
+#@register.simple_tag()
+#def get_client_worked_time(emp, client, ini_date, end_date):
+#    hours, minutes = emp.client_worked_time(client, ini_date, end_date)
+#    return "{} horas y {} minutos".format(hours, minutes)
+#
+#@register.simple_tag()
+#def get_client_work(emp, client):
+#    hours, mins = emp.client_work(client)
+#    return f"{hours} horas {mins} minutos"
+#
+#@register.simple_tag()
+#def get_client_assigned_work(client):
+#    hours, mins = client.assigned_work()
+#    return f"{hours} horas {mins} minutos"
 
 @register.filter
 def local_time(mydate):
@@ -77,3 +76,14 @@ def local_time(mydate):
         canary_time = canary_time.replace(tzinfo=ZoneInfo("UTC"))
         return canary_time
     return mydate
+
+'''
+    Inclusion Tags
+'''
+@register.inclusion_tag('clients/contracts/clients-contracts-services.html')
+def clients_contracts_services(contract, service):
+    from gestion.models import Service
+
+    return {"item_list": Service.objects.filter(contract=contract, service_type=service)}
+
+

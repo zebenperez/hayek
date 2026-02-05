@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+
+{% block central_content %}
+    <div class="row toolbar-search p-2 m-0"></div>
+    <div class="content mt-3">
+        <div class="d-none d-lg-block"> 
+            <div class="row toolbar-content py-3 m-0">
+                <div class="col-2"><h2 class="pathway b-right"> {%trans 'Coches'%} </h2></div>
+                <div class="col-2"> <button type="button" class="btn btn-sm ark new w-100" data-url="{%url "employees-cars-form"%}" 
+                    data-target-modal="common-modal" data-employee="{{obj.id}}"> 
+                    <i class="fas fa-plus"></i> {% trans 'Nuevo Coche' %}</button></div>
+            </div>
+        </div>
+
+        <div id="cars-list" class="ml-list">{% include "employees/cars/cars-list.html" %}</div>
+    </div>
+    {% include "common-modal.html" %}
+{% endblock central_content %}

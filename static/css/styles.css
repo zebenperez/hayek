@@ -146,7 +146,12 @@ span.status-completed, span.status-in-process, span.status-pending  {
 /************************
 	UTILITIES		
 ************************/
-.orange {
+
+hr.separator {
+	color: #999;
+}
+.orange,
+.primary {
 	color: #0000ea;
 }
 .inactive {
@@ -642,10 +647,11 @@ select.border {
 }
 
 button.btn.btn-success {
-    color: #ffffff;
-    background-color: #4caf50;
-    border-color: #4caf50;
+    color: #ffffff !important;
+    background-color: #82bc00 !important;
+    border:1px solid #82bc00 !important;
 }
+
 .bg-success {
     background: #79b51c !important;
 }
@@ -1356,8 +1362,9 @@ a.btn.btn-outline-warning {
 }
 
 .card-header {
-	background: #fff !important;
+	background: #e9e9ff !important;
 	border-bottom: 0px !important;
+	font-weight: 600;
 }
 .card-header.trial {
 	font-size: 0.8rem;
@@ -1371,13 +1378,26 @@ a.btn.btn-outline-warning {
 	color: #75b198;
 	font-weight: 600;
 	font-size: 1.3rem !important;
-	font-size: 1.2rem !important;
 }
 
 h3.text {
 	color: #5b7898;
 	font-size: 1rem;
 }
+
+
+.treatment-box {
+	background: #f8f9fa;
+	border: 1px dashed #ccc;
+	border-radius: 8px;
+	padding: 10px;
+	transition: all 0.3s ease;
+	line-height: 2;
+}
+.service-title {
+	font-size: 0.9rem;
+}
+
 
 /****************** Results **********************/
 

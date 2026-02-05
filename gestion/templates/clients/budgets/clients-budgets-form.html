@@ -1,0 +1,43 @@
+{% load i18n gestion_tags %}
+
+
+<div class="row modal-head m-0">
+    <div class="col-11"><i class="fa fa-medkit orange"></i>&nbsp; {% trans 'Presupuesto' %} </div>
+    <div class="col-1">
+        <div class="d-flex justify-content-end"> 
+            <button type="button" class="btn btn-lg" data-bs-dismiss="modal" title="{% trans "Close" %}">
+            <i class="fas fa-times"></i></button> </div>
+    </div>
+</div>
+
+<div id="div-notification"></div>
+
+<form class="form m-0" method="GET" action="{% url "clients-budgets-form-save" %}" id="form-save">
+    {%csrf_token%}
+    <input type="hidden" id="obj_id" name="obj_id" value="{{obj.id}}" />
+    <input type="hidden" id="client_id" name="client_id" value="{{client.id}}" />
+    <div class="row justify-center">
+        <div class="col-3"> <div class="greybox-sm p-1"> {% trans "Duración" %}
+            <input type="text" class="form-control" id="duration" name="duration" value="{{obj.duration}}"/> 
+        </div></div>
+
+        <div class="col-3"> <div class="greybox-sm p-1"> {% trans "Importe" %}
+            <input type="number" class="form-control" id="amount" name="amount" value="{{obj.amount}}"/> 
+        </div></div>
+
+        <div class="col-3"> <div class="greybox-sm p-1"> {% trans "Servicio" %}
+            <select class="form-control" id="service_type" name="service_type">
+                <option value="">{% trans "-- Seleccione un servicio --" %}</option>
+                {% for item in type_list %}
+                    <option value="{{item.id}}" {%if item.id == obj.service_type.id%}selected{%endif%}>{{item.name}}</option>
+                {% endfor %}
+            </select>
+        </div></div>
+    </div>
+
+    <div class="d-flex justify-content-end p-2">
+        <button class="btn btn-primary saveform" data-bs-dismiss="modal" data-form="form-save" data-target="client-budgets-list">
+            {% trans "Guardar" %}</button>
+    </div>
+</form>
+

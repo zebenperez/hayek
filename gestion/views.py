@@ -6,6 +6,8 @@ from django.contrib.postgres.lookups import Unaccent
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
+from django.template.loader import render_to_string
+from weasyprint import HTML
 
 from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta
@@ -15,7 +17,9 @@ import os, csv
 from hayek.decorators import group_required
 from hayek.commons import get_float, get_int, get_or_none, get_param, get_session, set_session, show_exc, generate_qr, csv_export
 from hayek.commons import get_local_date, get_random_str
-from .models import Employee, Client, ClientContract, ClientContractServiceType, Service, ServiceType, Infestation, Incident
+from .models import Employee, EmployeeCar, EmployeeCarGas, Car, Client, ClientContract
+from .models import Infestation, Incident, Item, Service, ServiceType, Budget
+from .email_lib import send_budget_email
 
 CharField.register_lookup(Unaccent)
 ACCESS_PATH="{}/gestion/assistances/client/".format(settings.MAIN_URL)
@@ -37,7 +41,8 @@ def get_services(request, deleted=False):
     i_date = datetime.strptime("{} 00:00".format(get_session(request, "s_idate")), "%Y-%m-%d %H:%M")
     e_date = datetime.strptime("{} 23:59".format(get_session(request, "s_edate")), "%Y-%m-%d %H:%M")
 
-    kwargs = {"ini_date__gte": i_date, "ini_date__lte": e_date, 'deleted': deleted}
+    #kwargs = {"ini_date__gte": i_date, "ini_date__lte": e_date, 'deleted': deleted}
+    kwargs = {"date__gte": i_date, "date__lte": e_date, 'deleted': deleted}
     if value != "":
         kwargs["employee__name__icontains"] = value
     if s_type != "":
@@ -50,7 +55,7 @@ def get_services(request, deleted=False):
         kwargs["charged"] = True
 
     print(kwargs)
-    return Service.objects.filter(**kwargs).order_by("-ini_date")
+    return Service.objects.filter(**kwargs).order_by("-date")
 
 @group_required("admins",)
 def index(request):
@@ -87,7 +92,6 @@ def services_form(request):
     inf_list = Infestation.objects.all()
     client_list = Client.objects.all()
     employee_list = Employee.objects.all()
-    print(employee_list)
     context = {
         'obj':obj, 
         'type_list':type_list, 
@@ -108,25 +112,31 @@ def services_form_save(request):
     client = get_or_none(Client, get_param(request.GET, "client"))
     emp = get_or_none(Employee, get_param(request.GET, "employee"))
     charged = get_param(request.GET, "charged")
-    ini_date = get_param(request.GET, "ini_date")
-    end_date = get_param(request.GET, "end_date")
-    ini_time = get_param(request.GET, "ini_time")
-    end_time = get_param(request.GET, "end_time")
+    date = get_param(request.GET, "date")
+    #ini_date = get_param(request.GET, "ini_date")
+    #end_date = get_param(request.GET, "end_date")
+    time = get_param(request.GET, "time")
+    #ini_time = get_param(request.GET, "ini_time")
+    #end_time = get_param(request.GET, "end_time")
     contract = get_param(request.GET, "contract")
 
     #obj.service_type = s_type
     #obj.status = status
     try:
-        obj.ini_date = get_local_date(ini_date, ini_time)
-        obj.end_date = get_local_date(end_date, end_time)
-    except:
-        pass
+        print(date)
+        obj.date = get_local_date(date, time)
+        #obj.ini_date = get_local_date(ini_date, ini_time)
+        #obj.end_date = get_local_date(end_date, end_time)
+    except Exception as e:
+        print(e)
     obj.client = client
     obj.employee = emp
     obj.save()
 
     if contract != "":
-        return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
+        context = {"item_list": Service.objects.filter(contract=obj.contract, service_type=obj.service_type).order_by("-date")}
+        return render(request, "clients/contracts/clients-contracts-services.html", context)
+        #return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
     return render(request, "services-list.html", {"item_list": get_services(request)})
 
 @group_required("admins",)
@@ -159,17 +169,17 @@ def get_employees(request):
         return Employee.objects.filter(**kwargs)
     return Employee.objects.all()
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employees(request):
     init_session_date(request, "s_emp_idate")
     init_session_date(request, "s_emp_edate")
     return render(request, "employees/employees.html", {"items": get_employees(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employees_list(request):
     return render(request, "employees/employees-list.html", {"items": get_employees(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employees_search(request):
     set_session(request, "s_emp_name", get_param(request.GET, "s_emp_name"))
     set_session(request, "s_emp_comp", get_param(request.GET, "s_emp_comp"))
@@ -177,7 +187,7 @@ def employees_search(request):
     set_session(request, "s_emp_edate", get_param(request.GET, "s_emp_edate"))
     return render(request, "employees/employees-list.html", {"items": get_employees(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employees_form(request):
     obj_id = get_param(request.GET, "obj_id")
     obj = get_or_none(Employee, obj_id)
@@ -185,7 +195,7 @@ def employees_form(request):
         obj = Employee.objects.create()
     return render(request, "employees/employees-form.html", {'obj': obj, 'client_list': Client.objects.all()})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employees_remove(request):
     obj = get_or_none(Employee, request.GET["obj_id"]) if "obj_id" in request.GET else None
     if obj != None:
@@ -194,7 +204,7 @@ def employees_remove(request):
         obj.delete()
     return render(request, "employees/employees-list.html", {"items": get_employees(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employees_save_email(request):
     try:
         obj = get_or_none(Employee, get_param(request.GET, "obj_id"))
@@ -204,6 +214,46 @@ def employees_save_email(request):
         return HttpResponse("Saved!")
     except Exception as e:
         return HttpResponse("Error: {}".format(e))
+
+@group_required("admins",)
+def employees_cars(request, obj_id):
+    obj = get_or_none(Employee, obj_id) 
+    return render(request, "employees/cars/cars.html", {"obj": obj})
+
+@group_required("admins",)
+def employees_cars_list(request):
+    obj = get_or_none(Employee, get_param(request.GET, "obj_id")) 
+    return render(request, "employees/cars/cars-list.html", {"obj": obj})
+
+@group_required("admins",)
+def employees_cars_form(request):
+    obj = get_or_none(EmployeeCar, get_param(request.GET, "obj_id"))
+    emp = get_or_none(Employee, get_param(request.GET, "employee"))
+    #if obj == None:
+    #    obj = EmployeeCar.objects.create(employee = emp)
+    return render(request, "employees/cars/cars-form.html", {'obj': obj, 'employee': emp, 'car_list': Car.objects.all()})
+
+@group_required("admins",)
+def employees_cars_remove(request):
+    obj = get_or_none(EmployeeCar, request.GET["obj_id"]) if "obj_id" in request.GET else None
+    if obj != None:
+        emp = obj.employee
+        obj.delete()
+    return render(request, "employees/cars/cars-list.html", {"obj": emp})
+
+@group_required("admins",)
+def employees_cars_gas_form(request):
+    obj = get_or_none(EmployeeCar, get_param(request.GET, "obj_id"))
+    return render(request, "employees/cars/cars-gas-form.html", {'obj': obj,})
+
+@group_required("admins",)
+def employees_cars_gas_remove(request):
+    obj = get_or_none(EmployeeCarGas, request.GET["obj_id"]) if "obj_id" in request.GET else None
+    if obj != None:
+        emp = obj.employeecar.employee
+        obj.delete()
+    return render(request, "employees/cars/cars-list.html", {"obj": emp})
+
 
 '''
     CLIENTS
@@ -219,21 +269,21 @@ def get_clients(request, active="True"):
         kwargs["inactive"] = True
     return Client.objects.filter(**kwargs).order_by("-id")[:50]
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients(request):
     return render(request, "clients/clients.html", {"items": get_clients(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_list(request):
     active = get_param(request.GET, "active")
     return render(request, "clients/clients-list.html", {"items": get_clients(request, active), "active": active})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_search(request):
     set_session(request, "s_cli_name", get_param(request.GET, "s_cli_name"))
     return render(request, "clients/clients-list.html", {"items": get_clients(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_form(request):
     obj_id = get_param(request.GET, "obj_id")
     obj = get_or_none(Client, obj_id)
@@ -247,7 +297,7 @@ def clients_form(request):
         new = True
     return render(request, "clients/clients-form.html", {'obj': obj, 'new': new, 'emp_list': Employee.objects.all()})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_remove(request):
     obj = get_or_none(Client, request.GET["obj_id"]) if "obj_id" in request.GET else None
     if obj != None:
@@ -255,13 +305,16 @@ def clients_remove(request):
         obj.delete()
     return render(request, "clients/clients-list.html", {"items": get_clients(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_services(request, obj_id):
     return render(request, "clients/clients-services.html", {"obj": get_or_none(Client, obj_id)})
 
-@group_required("Administradores",)
+def client_contracts_context(obj):
+    return {"obj": obj, 'service_list': ServiceType.objects.all()}
+
+@group_required("admins",)
 def clients_contracts(request, obj_id):
-    return render(request, "clients/contracts/clients-contracts.html", {"obj": get_or_none(Client, obj_id)})
+    return render(request, "clients/contracts/clients-contracts.html", client_contracts_context(get_or_none(Client, obj_id)))
 
 @group_required("admins",)
 def clients_contracts_form(request):
@@ -270,6 +323,21 @@ def clients_contracts_form(request):
     type_list = ServiceType.objects.all()
     context = {'obj':obj, 'client': client, 'type_list':type_list,}
     return render(request, "clients/contracts/clients-contracts-form.html", context)
+
+def create_services(contract, service_type, num):
+    ini = contract.ini
+    end = contract.end
+    if isinstance(ini, str):
+        ini = datetime.strptime(ini, "%Y-%m-%d")
+    if isinstance(end, str):
+        end = datetime.strptime(end, "%Y-%m-%d")
+
+    delta = end - ini
+    step = delta / (num)
+    for i in range(num):
+        date = ini + i * step
+        #print(f'client={self.contract.client}, ini_date={date}, end_date={date}, service_type={self.service_type}')
+        s = Service.objects.create(client=contract.client, contract=contract, date=date, service_type=service_type)
 
 @group_required("admins",)
 def clients_contracts_form_save(request):
@@ -281,6 +349,7 @@ def clients_contracts_form_save(request):
     obj.ini = get_param(request.GET, "ini")
     obj.end = get_param(request.GET, "end")
     obj.porta = get_param(request.GET, "porta")
+    obj.porta_ext = get_param(request.GET, "porta_ext")
     obj.save()
     for key in request.GET.keys():
         if key.startswith("service"):
@@ -288,33 +357,52 @@ def clients_contracts_form_save(request):
             st = get_or_none(ServiceType, st_id)
             val = get_int(get_param(request.GET, key))
             if val > 0:
-                ccst,created = ClientContractServiceType.objects.get_or_create(contract=obj, service_type=st)
-                ccst.services = val
-                ccst.save()
-                if created:
+                create_services(obj, st, val)
+                #ccst,created = ClientContractServiceType.objects.get_or_create(contract=obj, service_type=st)
+                #ccst.services = val
+                #ccst.save()
+                #if created:
                     #print(f'Servicio: {st.name}')
-                    ccst.create_services()
+                #    ccst.create_services()
 
-    return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
+    return render(request, "clients/contracts/clients-contracts-list.html", client_contracts_context(client))
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_contracts_remove(request):
     obj = get_or_none(ClientContract, request.GET["obj_id"]) if "obj_id" in request.GET else None
     if obj != None:
         client = obj.client
-        obj.service_types.all().delete()
+        #obj.service_types.all().delete()
         obj.delete()
-    return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
+    context = {"obj": client, 'service_list': ServiceType.objects.all()}
+    return render(request, "clients/contracts/clients-contracts-list.html", client_contracts_context(client))
+
+@group_required("admins",)
+def clients_contracts_service_add(request):
+    try:
+        obj = get_or_none(ClientContract, request.GET["obj_id"])
+        service = get_or_none(ServiceType, request.GET["service"])
+        s = Service.objects.create(client=obj.client, contract=obj, service_type=service)
+        context = {"item_list": Service.objects.filter(contract=obj, service_type=service).order_by("-date")}
+        return render(request, "clients/contracts/clients-contracts-services.html", context)
+    except Exception as e:
+        return render(request, "error_exception.html", {'exc':show_exc(e)})
 
 @group_required("admins",)
 def clients_contracts_service_remove(request):
-    obj = get_or_none(Service, request.GET["obj_id"])
-    if obj != None:
-        client = obj.client
+    try:
+        obj = get_or_none(Service, request.GET["obj_id"])
+        contract = obj.contract
+        service = obj.service_type
         obj.delete()
-    return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
+        context = {"item_list": Service.objects.filter(contract=contract, service_type=service)}
+        return render(request, "clients/contracts/clients-contracts-services.html", context)
+        #context = {"obj": client, 'service_list': ServiceType.objects.all()}
+        #return render(request, "clients/contracts/clients-contracts-list.html", client_contracts_context(client))
+    except Exception as e:
+        return render(request, "error_exception.html", {'exc':show_exc(e)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def clients_contracts_clone(request):
     obj = get_or_none(ClientContract, request.GET["obj_id"]) if "obj_id" in request.GET else None
     if obj != None:
@@ -323,19 +411,81 @@ def clients_contracts_clone(request):
         #ini = obj.end + timedelta(days=1)
         ini = obj.end
         end = obj.end + diff
-        end = end.replace(day=obj.end.day)
+        #end = end.replace(day=obj.end.day)
         code = get_random_str(8)
-        new_obj = ClientContract.objects.create(code=code, porta=obj.porta, ini=ini, end=end, client=obj.client)
+        new_obj = ClientContract.objects.create(code=code,porta=obj.porta,porta_ext=obj.porta_ext,ini=ini,end=end,client=obj.client)
         for ccst in obj.service_types.all():
             new_ccst = ClientContractServiceType.objects.create(services=ccst.services,contract=new_obj,service_type=ccst.service_type)
             new_ccst.create_services()
-    return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
+    return render(request, "clients/contracts/clients-contracts-list.html", client_contracts_context(client))
+
+@group_required("admins",)
+def clients_budgets(request, obj_id):
+    return render(request, "clients/budgets/clients-budgets.html", {"obj": get_or_none(Client, obj_id)})
+
+@group_required("admins",)
+def clients_budgets_form(request):
+    obj = get_or_none(Budget, get_param(request.GET, "obj_id"))
+    client = get_or_none(Client, get_param(request.GET, "client_id"))
+    type_list = ServiceType.objects.all()
+    context = {'obj':obj, 'client': client, 'type_list':type_list,}
+    return render(request, "clients/budgets/clients-budgets-form.html", context)
+
+@group_required("admins",)
+def clients_budgets_form_save(request):
+    obj = get_or_none(Budget, get_param(request.GET, "obj_id"))
+    client = get_or_none(Client, get_param(request.GET, "client_id"))
+    if obj == None:
+        obj = Budget.objects.create(client=client)
+    obj.service_type = get_or_none(ServiceType, get_param(request.GET, "service_type"))
+    obj.duration = get_param(request.GET, "duration")
+    obj.amount = get_param(request.GET, "amount")
+    obj.save()
+    return render(request, "clients/budgets/clients-budgets-list.html", {"obj": client})
+
+@group_required("admins",)
+def clients_budgets_remove(request):
+    obj = get_or_none(Budget, request.GET["obj_id"]) if "obj_id" in request.GET else None
+    if obj != None:
+        client = obj.client
+        obj.delete()
+    return render(request, "clients/budgets/clients-budgets-list.html", {"obj": client})
+
+def generate_budget_pdf(request, obj):
+    html_string = render_to_string("clients/budgets/clients-budgets-print.html", {"obj": obj, "date": datetime.today()})
+    html = HTML(string=html_string, base_url=request.build_absolute_uri())
+    pdf_bytes = html.write_pdf()
+    return pdf_bytes
+
+@group_required("admins",)
+def clients_budgets_print(request, obj_id):
+    obj = get_or_none(Budget, obj_id)
+        
+    pdf_bytes = generate_budget_pdf(request, obj)
+
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = 'inline; filename="presupuesto.pdf"'
+    # usar attachment para descargar:
+    # response['Content-Disposition'] = 'attachment; filename="presupuesto.pdf"'
+
+    return response
+    #return render(request, "clients/budgets/clients-budgets-print.html", {"obj": obj})
+
+def clients_budgets_email(request, obj_id):
+    try:
+        obj = get_or_none(Budget, obj_id)
+        pdf_bytes = generate_budget_pdf(request, obj)
+        body = "Adjuntamos su presupuesto en formato PDF.\nGracias por contactarnos."
+        send_budget_email("Presupuesto Hayek", body, obj.client.email, pdf_bytes)
+        return render(request, "clients/budgets/clients-budgets-email.html", {"obj": obj})
+    except Exception as e:
+        return render(request, "error_exception.html", {'exc':show_exc(e)})
 
 
 '''
     EMPLOYEE
 '''
-@group_required("Administradores",)
+@group_required("admins",)
 def employee(request, obj_id):
     idate = datetime.today().replace(day=1)
     last_day = calendar.monthrange(idate.year, idate.month)[1]
@@ -345,14 +495,14 @@ def employee(request, obj_id):
     emp = get_or_none(Employee, obj_id)
     return render(request, "employee/clients.html", {"obj": emp})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employee_search(request):
     obj_id = get_param(request.GET, "obj_id")
     set_session(request, "s_employee_idate", get_param(request.GET, "s_employee_idate"))
     set_session(request, "s_employee_edate", get_param(request.GET, "s_employee_edate"))
     return redirect(reverse('employee', kwargs={'obj_id': obj_id}))
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employee_search_client(request):
     try:
         value = get_param(request.GET, "value")
@@ -364,7 +514,7 @@ def employee_search_client(request):
     except Exception as e:
         return render(request, "error_exception.html", {'exc':show_exc(e)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employee_form_timetable(request):
     obj = get_or_none(Employee, get_param(request.GET, "obj_id"))
     if obj != None:
@@ -377,7 +527,7 @@ def employee_form_timetable(request):
     return redirect(reverse('employee', kwargs={'obj_id': obj.id}))
     #return render(request, "employees/employees-form-timetable.html", {'obj': obj, 'client_list': Client.objects.all()})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def employee_form_timetable_remove(request, obj_id):
     obj = get_or_none(ClientTimetable, obj_id)
     emp = None
@@ -404,19 +554,19 @@ def get_incidents(request):
         kwargs['owner__in'] = user_list
     return Incident.objects.filter(**kwargs)
 
-@group_required("Administradores",)
+@group_required("admins",)
 def incidents(request):
     init_session_date(request, "s_inc_idate")
     init_session_date(request, "s_inc_edate")
     set_session(request, "s_inc_status", "False")
     return render(request, "incidents/incidents.html", {"items": get_incidents(request)})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def incidents_list(request):
     item_list = get_incidents(request)
     return render(request, "incidents/incidents-list.html", {"items": item_list})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def incidents_search(request):
     set_session(request, "s_inc_idate", get_param(request.GET, "s_inc_idate"))
     set_session(request, "s_inc_edate", get_param(request.GET, "s_inc_edate"))
@@ -425,11 +575,48 @@ def incidents_search(request):
     item_list = get_incidents(request)
     return render(request, "incidents/incidents-list.html", {"items": item_list,})
 
-@group_required("Administradores",)
+@group_required("admins",)
 def incidents_form(request):
     obj = get_or_none(Incident, get_param(request.GET, "obj_id"))
     if obj == None:
         return render(request, "error_exception.html", {'exc': 'Object not found!'})
     return render(request, "incidents/incidents-form.html", {'obj': obj,})
+
+'''
+    ITEMS
+'''
+def get_items(request):
+    search_value = get_session(request, "s_item_name")
+    kwargs = {}
+    if search_value != "":
+        kwargs["name__unaccent__icontains"] = search_value
+        return Item.objects.filter(**kwargs)
+    return Item.objects.all()
+
+@group_required("admins",)
+def items(request):
+    return render(request, "items/items.html", {"items": get_items(request) })
+
+@group_required("admins",)
+def items_list(request):
+    return render(request, "items/items-list.html", {"items": get_items(request)})
+
+@group_required("admins",)
+def items_search(request):
+    set_session(request, "s_item_name", get_param(request.GET, "s_item_name"))
+    return render(request, "items/items-list.html", {"items": get_items(request)})
+
+@group_required("admins",)
+def items_form(request):
+    obj = get_or_none(Item, get_param(request.GET, "obj_id"))
+    return render(request, "items/items-form.html", {'obj': obj,})
+
+@group_required("admins",)
+def items_remove(request):
+    obj = get_or_none(Item, request.GET["obj_id"])
+    if obj != None:
+        obj.delete()
+    return render(request, "items/items-list.html", {"items": Item.objects.all()})
+
 
 

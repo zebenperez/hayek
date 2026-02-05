@@ -2,12 +2,16 @@ from django.contrib import admin
 from .models import *
 
 
+class CarAdmin(admin.ModelAdmin):
+    list_display = ["name", "plate"]
+
 class ClientAdmin(admin.ModelAdmin):
     list_per_page = 500
 
 class ServiceTypeAdmin(admin.ModelAdmin):
     list_display = ["name", "code"]
 
+admin.site.register(Car, CarAdmin)
 admin.site.register(Client, ClientAdmin)
 admin.site.register(Employee)
 admin.site.register(Service)

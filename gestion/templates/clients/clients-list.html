@@ -13,6 +13,8 @@
             <div class="col-2"><strong><i class='fas fa-code orange'></i> 
                 {% trans "CIF/NIF" %}<br /></strong> {{ item.code|default:"" }}</div>
 		    <div class="col-2 text-right"> 
+                <a class="btn btn-xs" href="{% url "clients-budgets" item.id %}" title="{% trans 'Presupuestos' %}"> 
+                    <i class="fa fa-folder"></i></a> 
                 <a class="btn btn-xs" href="{% url "clients-contracts" item.id %}" title="{% trans 'Contratos' %}"> 
                     <i class="fa fa-list"></i></a> 
                 <a class="btn btn-xs" href="{% url "clients-services" item.id %}" title="{% trans 'Partes' %}"> 
