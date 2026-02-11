@@ -14,35 +14,37 @@
     <form class="form m-0" method="POST" action="{% url "pwa-employee-service-step3" %}" id="form-save">
         {%csrf_token%}
         <input type="hidden" id="client" name="client" value="{{client.id}}" />
+        <input type="hidden" id="service" name="service" value="{{service.id}}" />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Tipo de servicio" %}
-            <select class="form-control" id="type" name="type"> 
-                <option value="">{% trans "-- Seleccione un servicio --" %}</option>
-                {% for type in type_list %}
-                    <option value="{{type.id}}">{{type.name}}</option>
-                {% endfor %}
-            </select>
+            {% for item in type_list %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="type" name="type" value="{{item.id}}"
+                        {%if item.id in service.type_ids%}checked{%endif%}>
+                    <label class="form-check-label" for="type-{{item.id}}">{{item.name}}</label>
+                </div>
+            {% endfor %}
         </div></div>
-	<br />
+	    <br />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Agente a combatir" %}
-            <select class="form-control" id="infestation" name="infestation"> 
-                <option value="">{% trans "-- Seleccione un agente --" %}</option>
-                {% for inf in inf_list %}
-                    <option value="{{inf.id}}">{{inf.name}}</option>
-                {% endfor %}
-            </select>
+            {% for item in inf_list %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="infestation" name="infestation" value="{{item.id}}"
+                        {%if item.id in service.infestation_ids%}checked{%endif%}>
+                    <label class="form-check-label" for="type-{{item.id}}">{{item.name}}</label>
+                </div>
+            {% endfor %}
         </div></div>
-	<br />
+	    <br />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Descripción del lugar de trabajo" %}
-            <textarea class="form-control" id="place_notes" name="place_notes" rows="4"></textarea> 
+            <textarea class="form-control" id="place_notes" name="place_notes" rows="4">{{service.place_notes|default:""}}</textarea> 
         </div></div>
-	<br />
+	    <br />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Estado limpieza y defectos estructurales" %}
-            <textarea class="form-control" id="clean_notes" name="clean_notes" rows="4"></textarea> 
+            <textarea class="form-control" id="clean_notes" name="clean_notes" rows="4">{{service.clean_notes|default:""}}</textarea> 
         </div></div>
     </form>
 	<br />
     <div class="d-flex justify-content-end p-2 end-button">
-        <button class="btn btn-success saveform w-100" data-form="form-save" data-target="div-main">
-            {% trans "GUARDAR" %}</button>
+        <button class="btn btn-success saveform w-100" data-form="form-save" data-target="div-main"> {% trans "GUARDAR" %}</button>
     </div>
 </div>

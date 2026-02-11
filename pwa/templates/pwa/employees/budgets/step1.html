@@ -1,0 +1,25 @@
+{% load static i18n gestion_tags %}
+
+
+<div class="underhead">Datos del cliente</div>
+<div class="steps-container">
+	<div class="div-steps w-100 m-0">
+		<div class="column"><div class="circle active">1</div></div>
+		<div class="column"><div class="circle">2</div></div>
+	</div>
+</div>
+<div id="step1" class="mt-4">
+	<div class="row m-0 p-0">
+		<div class="col-12 text-instruction text-center mb-2">Introduce el DNI/CIF del cliente</div>
+		<div class="col-10">
+			<input class="form-control input ark_change" id="code" name="code" placeholder="{% trans "NIF / CIF" %}" 
+				value="" data-url="{% url "pwa-employee-budget-step11" %}" data-target="client-info" data-obj_id=""/>
+		</div>
+		<div class="col-2 text-center">
+			<button class="btn btn-search w-100" data-form="form-search" data-target="client-list">
+                <i class="fas fa-search"></i></button>
+		</div>
+	</div>
+</div>
+<div id="client-info"></div>
+

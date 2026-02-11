@@ -5,10 +5,13 @@ urlpatterns = [
     path('home', views.index, name='index'),
     path('services/list', views.services_list, name='services-list'),
     path('services/search', views.services_search, name='services-search'),
+    path('services/view', views.services_view, name='services-view'),
     path('services/form', views.services_form, name='services-form'),
     path('services/form-save', views.services_form_save, name='services-form-save'),
     path('services/remove', views.services_remove, name='services-remove'),
     path('services/remove-soft', views.services_remove_soft, name='services-remove-soft'),
+    path('services/print/<int:obj_id>', views.services_print, name='services-print'),
+    path('services/email/<int:obj_id>', views.services_email, name='services-email'),
 
     #---------------------- EMPLOYEES -----------------------
     path('employees', views.employees, name='employees'),

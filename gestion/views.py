@@ -17,9 +17,8 @@ import os, csv
 from hayek.decorators import group_required
 from hayek.commons import get_float, get_int, get_or_none, get_param, get_session, set_session, show_exc, generate_qr, csv_export
 from hayek.commons import get_local_date, get_random_str
-from .models import Employee, EmployeeCar, EmployeeCarGas, Car, Client, ClientContract
-from .models import Infestation, Incident, Item, Service, ServiceType, Budget
-from .email_lib import send_budget_email
+from .models import *
+from .email_lib import send_budget_email, send_service_email
 
 CharField.register_lookup(Unaccent)
 ACCESS_PATH="{}/gestion/assistances/client/".format(settings.MAIN_URL)
@@ -54,7 +53,7 @@ def get_services(request, deleted=False):
     if charged == "1":
         kwargs["charged"] = True
 
-    print(kwargs)
+    #print(kwargs)
     return Service.objects.filter(**kwargs).order_by("-date")
 
 @group_required("admins",)
@@ -85,19 +84,23 @@ def services_search(request):
     return render(request, "services-list.html", {"item_list": get_services(request)})
 
 @group_required("admins",)
+def services_view(request):
+    obj = get_or_none(Service, get_param(request.GET, "obj_id"))
+    return render(request, "services-view.html", {"obj": obj})
+
+@group_required("admins",)
 def services_form(request):
     obj = get_or_none(Service, get_param(request.GET, "obj_id"))
     contract = get_param(request.GET, "contract")
-    type_list = ServiceType.objects.all()
-    inf_list = Infestation.objects.all()
-    client_list = Client.objects.all()
-    employee_list = Employee.objects.all()
     context = {
         'obj':obj, 
-        'type_list':type_list, 
-        'infestation_list':inf_list, 
-        'client_list':client_list, 
-        'emp_list':employee_list, 
+        'type_list': ServiceType.objects.all(), 
+        'infestation_list': Infestation.objects.all(), 
+        'client_list': Client.objects.all(), 
+        'emp_list': Employee.objects.all(), 
+        'bio_list': Biocide.objects.all(), 
+        'bio_type_list': BiocideType.objects.all(), 
+        'bio_warn_list': BiocideWarning.objects.all(), 
         'contract': contract
     }
     return render(request, "services-form.html", context)
@@ -107,36 +110,42 @@ def services_form_save(request):
     obj = get_or_none(Service, get_param(request.GET, "obj_id"))
     if obj == None:
         obj = Service.objects.create()
-    #s_type = get_or_none(ServiceType, get_param(request.GET, "service_type"))
-    #status = get_or_none(ServiceStatus, get_param(request.GET, "status"))
     client = get_or_none(Client, get_param(request.GET, "client"))
     emp = get_or_none(Employee, get_param(request.GET, "employee"))
     charged = get_param(request.GET, "charged")
     date = get_param(request.GET, "date")
-    #ini_date = get_param(request.GET, "ini_date")
-    #end_date = get_param(request.GET, "end_date")
     time = get_param(request.GET, "time")
-    #ini_time = get_param(request.GET, "ini_time")
-    #end_time = get_param(request.GET, "end_time")
     contract = get_param(request.GET, "contract")
 
-    #obj.service_type = s_type
-    #obj.status = status
     try:
-        print(date)
         obj.date = get_local_date(date, time)
-        #obj.ini_date = get_local_date(ini_date, ini_time)
-        #obj.end_date = get_local_date(end_date, end_time)
     except Exception as e:
         print(e)
     obj.client = client
     obj.employee = emp
     obj.save()
 
+    obj.remove_related()
+    for key in request.GET.keys():
+        if key.startswith("type-"):
+            service_type = get_or_none(ServiceType, key.split("-")[1])
+            ServiceSType.objects.create(service_type=service_type, service=obj)
+        if key.startswith("inf-"):
+            infestation = get_or_none(Infestation, key.split("-")[1])
+            ServiceInfestation.objects.create(infestation=infestation, service=obj)
+        if key.startswith("bio-"):
+            biocide = get_or_none(Biocide, key.split("-")[1])
+            ServiceBiocide.objects.create(biocide=biocide, service=obj)
+        if key.startswith("biotype-"):
+            biocide_type = get_or_none(BiocideType, key.split("-")[1])
+            ServiceBiocideType.objects.create(biocide_type=biocide_type, service=obj)
+        if key.startswith("biowarn-"):
+            biocide_warn = get_or_none(BiocideWarning, key.split("-")[1])
+            ServiceBiocideWarning.objects.create(biocide_warning=biocide_warn, service=obj)
+
     if contract != "":
-        context = {"item_list": Service.objects.filter(contract=obj.contract, service_type=obj.service_type).order_by("-date")}
-        return render(request, "clients/contracts/clients-contracts-services.html", context)
-        #return render(request, "clients/contracts/clients-contracts-list.html", {"obj": client})
+        context = {"item": obj.contract, "service_list": ServiceType.objects.all()}
+        return render(request, "clients/contracts/clients-contracts-body.html", context)
     return render(request, "services-list.html", {"item_list": get_services(request)})
 
 @group_required("admins",)
@@ -153,6 +162,34 @@ def services_remove_soft(request):
         obj.deleted = True
         obj.save()
     return render(request, "services-list.html", {"item_list": get_services(request)})
+
+def generate_service_pdf(request, obj):
+    html_string = render_to_string("services-print.html", {"obj": obj, "date": datetime.today()})
+    html = HTML(string=html_string, base_url=request.build_absolute_uri())
+    pdf_bytes = html.write_pdf()
+    return pdf_bytes
+
+@group_required("admins",)
+def services_print(request, obj_id):
+    obj = get_or_none(Service, obj_id)
+        
+    pdf_bytes = generate_service_pdf(request, obj)
+
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = 'inline; filename="certificado.pdf"'
+
+    return response
+
+def services_email(request, obj_id):
+    try:
+        obj = get_or_none(Service, obj_id)
+        pdf_bytes = generate_service_pdf(request, obj)
+        body = "Adjuntamos su certificado en formato PDF.\nGracias por contactarnos."
+        send_service_email("Certificado Hayek", body, obj.client.email, pdf_bytes)
+        return render(request, "services-email.html", {"obj": obj})
+    except Exception as e:
+        return render(request, "error_exception.html", {'exc':show_exc(e)})
+
 
 '''
     EMPLOYEES
@@ -336,8 +373,10 @@ def create_services(contract, service_type, num):
     step = delta / (num)
     for i in range(num):
         date = ini + i * step
+        date = date.replace(hour=9, minute=0)
         #print(f'client={self.contract.client}, ini_date={date}, end_date={date}, service_type={self.service_type}')
-        s = Service.objects.create(client=contract.client, contract=contract, date=date, service_type=service_type)
+        s = Service.objects.create(client=contract.client, contract=contract, date=date)
+        st = ServiceSType.objects.create(service=s, service_type=service_type)
 
 @group_required("admins",)
 def clients_contracts_form_save(request):
@@ -348,8 +387,8 @@ def clients_contracts_form_save(request):
     obj.code = get_param(request.GET, "code")
     obj.ini = get_param(request.GET, "ini")
     obj.end = get_param(request.GET, "end")
-    obj.porta = get_param(request.GET, "porta")
-    obj.porta_ext = get_param(request.GET, "porta_ext")
+    obj.porta = get_int(get_param(request.GET, "porta"))
+    obj.porta_ext = get_int(get_param(request.GET, "porta_ext"))
     obj.save()
     for key in request.GET.keys():
         if key.startswith("service"):
@@ -370,9 +409,11 @@ def clients_contracts_form_save(request):
 @group_required("admins",)
 def clients_contracts_remove(request):
     obj = get_or_none(ClientContract, request.GET["obj_id"]) if "obj_id" in request.GET else None
+    client = None
     if obj != None:
         client = obj.client
         #obj.service_types.all().delete()
+        obj.services.all().delete()
         obj.delete()
     context = {"obj": client, 'service_list': ServiceType.objects.all()}
     return render(request, "clients/contracts/clients-contracts-list.html", client_contracts_context(client))
@@ -383,7 +424,7 @@ def clients_contracts_service_add(request):
         obj = get_or_none(ClientContract, request.GET["obj_id"])
         service = get_or_none(ServiceType, request.GET["service"])
         s = Service.objects.create(client=obj.client, contract=obj, service_type=service)
-        context = {"item_list": Service.objects.filter(contract=obj, service_type=service).order_by("-date")}
+        context = {"item_list": Service.objects.filter(contract=obj, service_type=service).order_by("date")}
         return render(request, "clients/contracts/clients-contracts-services.html", context)
     except Exception as e:
         return render(request, "error_exception.html", {'exc':show_exc(e)})
@@ -395,7 +436,7 @@ def clients_contracts_service_remove(request):
         contract = obj.contract
         service = obj.service_type
         obj.delete()
-        context = {"item_list": Service.objects.filter(contract=contract, service_type=service)}
+        context = {"item_list": Service.objects.filter(contract=contract, service_type=service).order_by("date")}
         return render(request, "clients/contracts/clients-contracts-services.html", context)
         #context = {"obj": client, 'service_list': ServiceType.objects.all()}
         #return render(request, "clients/contracts/clients-contracts-list.html", client_contracts_context(client))
@@ -437,10 +478,16 @@ def clients_budgets_form_save(request):
     client = get_or_none(Client, get_param(request.GET, "client_id"))
     if obj == None:
         obj = Budget.objects.create(client=client)
-    obj.service_type = get_or_none(ServiceType, get_param(request.GET, "service_type"))
+    #obj.service_type = get_or_none(ServiceType, get_param(request.GET, "service_type"))
     obj.duration = get_param(request.GET, "duration")
     obj.amount = get_param(request.GET, "amount")
+    obj.date = get_param(request.GET, "date")
     obj.save()
+
+    obj.services.all().delete()
+    for item in request.GET.getlist("type"):
+        BudgetServiceType.objects.get_or_create(budget=obj, service_type=get_or_none(ServiceType, item))
+
     return render(request, "clients/budgets/clients-budgets-list.html", {"obj": client})
 
 @group_required("admins",)

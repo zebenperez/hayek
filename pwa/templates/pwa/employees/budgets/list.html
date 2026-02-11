@@ -1,0 +1,17 @@
+{% load static i18n gestion_tags %}
+
+
+<div class="underhead">Presupuestos</div>
+
+<div class="row m-4"><div class="col-12 text-end">
+    <button class="btn btn-success ark" data-url="{% url "pwa-employee-budget-step1" %}" data-target="div-main">
+        <i class="fas fa-file-invoice-dollar"></i><br/>{% trans "NUEVO PRESUPUESTO" %}</button>
+</div></div>
+
+{% for item in obj.get_budgets_today %}
+    <div class="row alert alert-success m-4 ark" data-url="{% url "pwa-employee-budget-step2" %}" 
+        data-target="div-main" data-obj_id="{{item.client.id}}" data-budget="{{item.id}}">
+        <div class="col-11">{{item.client.name}}<br/>{{item.date|date:"d-m-Y H:i"}}</div>
+        <div class="col-1 text-end"><i class="fas fa-chevron-right"></i></div>
+    </div>
+{% endfor %}

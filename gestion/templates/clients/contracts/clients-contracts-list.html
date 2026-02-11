@@ -25,24 +25,7 @@
             </div>
         </div>
         <div class="card-body hide" id="body-{{item.id}}">
-            <div class="row">
-                {% for service in service_list %} 
-                    <div class="col-3 p-1">
-	  	                <div class="treatment-box">
-                            <div class="row service-title">
-                                <div class="col-10 pt-1 pb-2"><strong><span class="primary">{{service.name}}</span></strong></div>
-                                <div class="col-2 pt-2 pb-2 text-center">
-                                    <a class="btn btn-xs ark p-0" data-url="{% url "clients-contracts-service-add" %}" 
-                                        data-target="services-{{item.id}}-{{service.id}}" data-obj_id="{{item.id}}" 
-                                        data-service="{{service.id}}" title="{% trans 'Añadir' %}"> <i class="fas fa-plus"></i></a> 
-                                </div>
-                                {#<div class="col-2 pt-1 pb-2 text-center"><strong><span class="primary">({{ser.services}})</span></strong></div>#}
-	                        </div>
-                            <div id="services-{{item.id}}-{{service.id}}"> {% clients_contracts_services item service %} </div>
-	                    </div>
-	                </div>
-                {% endfor %}
-           </div>
+            {% include "clients/contracts/clients-contracts-body.html" %}
         </div>
     </div>
 {% endfor %}

@@ -17,13 +17,14 @@
         <input type="hidden" id="obj" name="obj" value="{{obj.id}}" />
         <div class="row justify-center m-0" tyle="border:1px solid red">
 	    <div class="col-12 text-instruction greybox-sm p-1">{% trans "Fecha y hora de inicio del tratamiento" %} </div>
-            <div class="col-7">
-                <input type="date" class="form-control" id="ini_date" name="ini_date" 
-                    value="{{obj.ini_date|local_time|date:"Y-m-d"}}"/> 
-            </div>
-            <div class="col-5">
-                <input type="time" class="form-control" id="ini_time" name="ini_time" value="{{obj.ini_date|local_time|date:"H:i"}}"/> 
-            </div>
+        <div class="col-7">
+            <input type="date" class="form-control" id="date" name="date" value="{{obj.date|local_time|date:"Y-m-d"}}"/> 
+        </div>
+        <div class="col-5">
+            <input type="time" class="form-control" id="time" name="time" value="{{obj.date|local_time|date:"H:i"}}"/> 
+        </div>
+
+        {%comment%}
 	    <br /><br />
 	    <div class="col-12 text-instruction greybox-sm p-1 mt-5">{% trans "Fecha y hora de finalización del tratamiento" %} </div>
             <div class="col-7"> <div class="">
@@ -35,9 +36,9 @@
             </div>
 	    <br />
         </div>
+        {%endcomment%}
     </form>
     <div class="d-flex justify-content-end p-2 end-button">
-        <button class="btn btn-success saveform w-100" data-form="form-time" data-target="div-main">
-            {% trans "GUARDAR" %}</button>
+        <button class="btn btn-success saveform w-100" data-form="form-time" data-target="div-main"> {% trans "GUARDAR" %}</button>
     </div>
 </div>

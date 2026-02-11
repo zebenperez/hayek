@@ -1,0 +1,73 @@
+{% load i18n gestion_tags %}
+
+
+<div class="row modal-head m-0">
+    <div class="col-11"><i class="fa fa-medkit orange"></i>&nbsp; {% trans 'Servicio' %} </div>
+    <div class="col-1">
+        <div class="d-flex justify-content-end"> 
+            <button type="button" class="btn btn-lg" data-bs-dismiss="modal" title="{% trans "Close" %}">
+            <i class="fas fa-times"></i></button> </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">{% trans "Cliente" %} </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-2">{% trans "Nombre" %}</div>
+            <div class="col-4">{{obj.client.name}}</div>
+            <div class="col-2">{% trans "CIF" %}</div>
+            <div class="col-4">{{obj.client.code}}</div>
+        </div>
+        <div class="row">
+            <div class="col-2">{% trans "Teléfono" %}</div>
+            <div class="col-4">{{obj.client.phone}}</div>
+            <div class="col-2">{% trans "Correo electrónico" %}</div>
+            <div class="col-4">{{obj.client.email}}</div>
+        </div>
+        <div class="row">
+            <div class="col-2">{% trans "Dirección" %}</div>
+            <div class="col-4">{{obj.client.address}}</div>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">{% trans "Datos del servicio" %} </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-2">{% trans "Tipo de servicio" %}</div>
+            <div class="col-2">{{obj.service_type.name}}</div>
+            <div class="col-2">{% trans "Agente a combatir" %}</div>
+            <div class="col-2">{{obj.infestation.name}}</div>
+            <div class="col-2">{% trans "Fecha y hora del tratamiento" %}</div>
+            <div class="col-2">{{obj.date|date:"d-m-Y H:i"}}</div>
+        </div>
+    </div>
+</div>
+<div class="card"> <div class="card-header"> {% trans "Biocidas" %}</div>
+    <div class="card-body"> 
+        <div class="row">
+            <div class="col-4"><strong>{% trans "Grupos de biocidas utilizados" %}</strong></div>
+            {% for item in obj.biocides.all %}  <div class="col-2">{{item.biocide.name}}</div> {% endfor %}
+        </div> 
+        <div class="row">
+            <div class="col-4"><strong>{% trans "Tipos de biocidas utilizados" %}</strong></div>
+            {% for item in obj.biocides_types.all %} <div class="col-2">{{item.biocide_type.name}}</div> {% endfor %}
+        </div>
+        <div class="row">
+            <div class="col-4"><strong>{% trans "Categoría máxima de peligrosidad" %}</strong></div>
+            {% for item in obj.biocides_warnings.all %} <div class="col-4">{{item.biocide_warning.name}}</div> {% endfor %}
+        </div>
+    </div> 
+</div>
+
+<div class="card">
+    <div class="card-header">{% trans "Responsables" %} </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-2">{% trans "Trabajador" %}</div>
+            <div class="col-4">{{obj.employee.name}}</div>
+        </div>
+    </div>
+</div>
+

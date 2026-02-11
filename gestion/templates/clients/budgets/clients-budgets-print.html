@@ -185,7 +185,7 @@
             <tbody>
                 <tr>
                     <td class="text-center">1</td>
-                    <td class="text-left">{{obj.service_type.name}}</td>
+                    <td class="text-left">{%for item in obj.services.all%}{{item.service_type.name}}<br/>{%endfor%}</td>
                     <td class="text-center">1</td>
                     <td class="text-right">{{obj.amount}} €</td>
                     <td class="text-right">{{obj.amount}} €</td>

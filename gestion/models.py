@@ -4,17 +4,18 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _ 
 from django.utils import timezone
 
-import datetime
+from datetime import datetime, time
+from hayek.commons import get_random_str
 
 
 def sub_hours(hour1, hour2):
     """
     Resta dos objetos time y devuelve la diferencia como timedelta
     """
-    now = datetime.datetime.now().date()
+    now = datetime.now().date()
 
-    datetime1 = datetime.datetime.combine(now, hour1)
-    datetime2 = datetime.datetime.combine(now, hour2)
+    datetime1 = datetime.combine(now, hour1)
+    datetime2 = datetime.combine(now, hour2)
 
     diff = datetime1 - datetime2
     return int(diff.total_seconds() / 60)
@@ -74,6 +75,16 @@ class Employee(models.Model):
             return self.timetables.filter(client__qr_access=qr_access).order_by("client").distinct("client")
         return self.timetables.all().order_by("client").distinct("client")
 
+    def get_services_today(self):
+        ini = datetime.today().replace(hour=0, minute=0)
+        end = ini.replace(hour=23, minute=59)
+        return Service.objects.filter(employee=self, date__range=(ini, end))
+
+    def get_budgets_today(self):
+        ini = datetime.today().replace(hour=0, minute=0)
+        end = ini.replace(hour=23, minute=59)
+        return Budget.objects.filter(employee=self, date__range=(ini, end))
+
     class Meta:
         verbose_name = _('Empleado')
         verbose_name_plural = _('Empleados')
@@ -113,7 +124,7 @@ def upload_form_qr(instance, filename):
     ascii_filename = str(filename.encode('ascii', 'ignore'))
     instance.filename = ascii_filename
     folder = "clients/qr/%s" % (instance.id)
-    return '/'.join(['%s' % (folder), datetime.datetime.now().strftime("%Y%m%d%H%M%S") + ascii_filename])
+    return '/'.join(['%s' % (folder), datetime.now().strftime("%Y%m%d%H%M%S") + ascii_filename])
 
 class Client(models.Model):
     qr_access = models.BooleanField(default=False, verbose_name=_('Acceso QR'));
@@ -145,8 +156,8 @@ class Client(models.Model):
 
 class ClientTimetable(models.Model):
     day = models.IntegerField(verbose_name = _('Día'), default=0)
-    ini = models.TimeField(max_length=10, verbose_name = _('Hora de inicio'), default=datetime.time(8,0,0))
-    end = models.TimeField(max_length=10, verbose_name = _('Hora de fin'), default=datetime.time(8,0,0))
+    ini = models.TimeField(max_length=10, verbose_name = _('Hora de inicio'), default=time(8,0,0))
+    end = models.TimeField(max_length=10, verbose_name = _('Hora de fin'), default=time(8,0,0))
     client = models.ForeignKey(Client,verbose_name=_('Cliente'),on_delete=models.SET_NULL,null=True,related_name="timetables")
     employee = models.ForeignKey(Employee,verbose_name=_('Empleado'),on_delete=models.SET_NULL,null=True,related_name="timetables")
 
@@ -269,26 +280,69 @@ def upload_sign(instance, filename):
     ascii_filename = str(filename.encode('ascii', 'ignore'))
     instance.filename = ascii_filename
     folder = "signatures/%s" % (instance.id)
-    return '/'.join(['%s' % (folder), datetime.datetime.now().strftime("%Y%m%d%H%M%S") + ascii_filename])
+    return '/'.join(['%s' % (folder), datetime.now().strftime("%Y%m%d%H%M%S") + ascii_filename])
+
+def get_service_code():
+    return get_random_str(12)
 
 class Service(models.Model):
     deleted = models.BooleanField(default=False, verbose_name=_('Borrado'), null=True);
     date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fecha'))
+    #code = models.CharField(max_length=12, verbose_name=_('Código'), default=get_service_code)
     #ini_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Inicio'))
     #end_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fin'))
     place_notes = models.TextField(verbose_name = _('Notas'), null=True, default='')
     clean_notes = models.TextField(verbose_name = _('Notas del empleado'), null=True, default='')
     sign = models.ImageField(upload_to=upload_sign, blank=True, verbose_name="Firma", help_text="Select file to upload")
 
-    infestation = models.ForeignKey(Infestation, verbose_name=_('Agente a combatir'), on_delete=models.SET_NULL, null=True)
-    service_type = models.ForeignKey(ServiceType, verbose_name=_('Tipo de servicio'), on_delete=models.SET_NULL, null=True)
+    #infestation = models.ForeignKey(Infestation, verbose_name=_('Agente a combatir'), on_delete=models.SET_NULL, null=True)
+    #service_type = models.ForeignKey(ServiceType, verbose_name=_('Tipo de servicio'), on_delete=models.SET_NULL, null=True)
     client = models.ForeignKey(Client, verbose_name=_('Cliente'), on_delete=models.SET_NULL, null=True, related_name="services")
     contract = models.ForeignKey(ClientContract,verbose_name=_('Contrato'),on_delete=models.SET_NULL,null=True,related_name="services")
     employee = models.ForeignKey(Employee,verbose_name=_('Empleado'),on_delete=models.SET_NULL,null=True,related_name="services")
 
+    def type_ids(self):
+        return [item.service_type.id for item in self.types.all() if item.service_type != None]
+
+    def infestation_ids(self):
+        return [item.infestation.id for item in self.infestations.all() if item.infestation != None]
+
+    def bio_ids(self):
+        return [item.biocide.id for item in self.biocides.all() if item.biocide != None]
+
+    def bio_type_ids(self):
+        return [item.biocide_type.id for item in self.biocides_types.all() if item.biocide_type != None]
+
+    def bio_warn_ids(self):
+        return [item.biocide_warning.id for item in self.biocides_warnings.all() if item.biocide_warning != None]
+
+    def remove_related(self):
+        self.types.all().delete()
+        self.infestations.all().delete()
+        self.biocides.all().delete()
+        self.biocides_types.all().delete()
+        self.biocides_warnings.all().delete()
+
     class Meta:
         verbose_name = _('Servicio')
         verbose_name_plural = _('Servicios')
+        ordering = ["date"]
+
+class ServiceSType(models.Model):
+    service_type = models.ForeignKey(ServiceType, verbose_name=_('Tipo'),on_delete=models.SET_NULL, null=True, related_name="services")
+    service = models.ForeignKey(Service, verbose_name=_('Servicio'), on_delete=models.CASCADE, null=True, related_name="types")
+
+    class Meta:
+        verbose_name = _('Tipo de servicio')
+        verbose_name_plural = _('Tipos de servicio')
+
+class ServiceInfestation(models.Model):
+    infestation = models.ForeignKey(Infestation, verbose_name=_('Plaga'),on_delete=models.SET_NULL,null=True,related_name="services")
+    service = models.ForeignKey(Service, verbose_name=_('Servicio'), on_delete=models.CASCADE, null=True, related_name="infestations")
+
+    class Meta:
+        verbose_name = _('Plaga')
+        verbose_name_plural = _('Plagas')
 
 class ServiceBiocide(models.Model):
     biocide = models.ForeignKey(Biocide, verbose_name=_('Biocida'), on_delete=models.SET_NULL, null=True, related_name="services")
@@ -324,7 +378,7 @@ class Incident(models.Model):
     subject = models.CharField(max_length=255, verbose_name=_('Asunto'))
     description = models.TextField(verbose_name=_('Descripción'), default='', blank=True, null=True)
     creation_date = models.DateTimeField(default=timezone.now, verbose_name=_('Creado el'))
-    closed_date = models.DateTimeField(default=datetime.datetime.max, blank=True, null=True, verbose_name=_('Cerrado el'))
+    closed_date = models.DateTimeField(default=datetime.max, blank=True, null=True, verbose_name=_('Cerrado el'))
 
     owner = models.ForeignKey(User, on_delete=models.CASCADE, blank=False, null=False, verbose_name=_('Creada por'))
 
@@ -362,16 +416,29 @@ class Item(models.Model):
 class Budget(models.Model):
     duration = models.CharField(max_length=255, verbose_name=_('Nombre'), default='')
     amount = models.FloatField(verbose_name=_('Importe'), default=0)
+    date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fecha'))
 
-    service_type = models.ForeignKey(ServiceType,verbose_name=_('Tipo de servicio'),on_delete=models.SET_NULL,null=True)
+    #service_type = models.ForeignKey(ServiceType,verbose_name=_('Tipo de servicio'),on_delete=models.SET_NULL,null=True)
     client = models.ForeignKey(Client,verbose_name=_('Cliente'),on_delete=models.SET_NULL,null=True,related_name="budgets")
+    employee = models.ForeignKey(Employee,verbose_name=_('Empleado'),on_delete=models.SET_NULL,null=True,related_name="budgets")
 
     def __str__(self):
         return self.name
+
+    def service_ids(self):
+        return [item.service_type.id for item in self.services.all() if item.service_type != None]
 
     class Meta:
         verbose_name = _('Contrato')
         verbose_name_plural = _('Contratos')
         ordering = ['-id']
+
+class BudgetServiceType(models.Model):
+    service_type = models.ForeignKey(ServiceType, verbose_name=_('Tipo'),on_delete=models.SET_NULL, null=True, related_name="budgets")
+    budget = models.ForeignKey(Budget, verbose_name=_('Presupuesto'), on_delete=models.CASCADE, null=True, related_name="services")
+
+    class Meta:
+        verbose_name = _('Tipo de servicio presupuesto')
+        verbose_name_plural = _('Tipos de servicio presupuesto')
 
 

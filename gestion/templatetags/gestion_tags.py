@@ -82,8 +82,10 @@ def local_time(mydate):
 '''
 @register.inclusion_tag('clients/contracts/clients-contracts-services.html')
 def clients_contracts_services(contract, service):
-    from gestion.models import Service
+    from gestion.models import ServiceSType
 
-    return {"item_list": Service.objects.filter(contract=contract, service_type=service)}
+    item_list = [item.service for item in ServiceSType.objects.filter(service_type=service, service__contract=contract)]
+    return {"item_list": item_list}
+    #return {"item_list": Service.objects.filter(contract=contract, service_type=service)}
 
 

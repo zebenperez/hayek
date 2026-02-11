@@ -11,24 +11,33 @@
 	</div>
 </div>
 <div id="step5" class="row mt-4 m-0 text-center">
-	<div class="col-12">
-	    <div id="signature"></div>
-	    <button class="btn btn-clear text-center mt-3 w-20" id="reset_signature">Limpiar</button>
+    {% if obj.sign %}
+        <div class="w-100 text-center"><strong>FIRMA</strong></div>
+        <div class="m-4"> <img src="{{obj.sign.url}}" alt="Firma" width="70%"/> </div>
+        <div class="d-flex justify-content-end end-button p-2 w-100">
+            <a class="submit_btn btn btn-success w-100" href="{% url "pwa-employee" %}"> TERMINAR </a>
+        </div>
+    {% else %}
+        <div class="col-12">
+            <div id="signature"></div>
+            <button class="btn btn-clear text-center mt-3 w-20" id="reset_signature">Limpiar</button>
 
-	    <div>
-		<form action="{% url "pwa-employee-service-step6" %}" class="form text-center" method="post" id="form-sign">
-		    {% csrf_token %}
-		    <input type="hidden" id="obj" name="obj" value="{{obj.id}}" />
-		    <input type="hidden" value="" name="signature" id="id_signature"/>
-		</form>
-	    </div>
-	 </div>
+            <div>
+            <form action="{% url "pwa-employee-service-step6" %}" class="form text-center" method="post" id="form-sign">
+                {% csrf_token %}
+                <input type="hidden" id="obj" name="obj" value="{{obj.id}}" />
+                <input type="hidden" value="" name="signature" id="id_signature"/>
+            </form>
+            </div>
+        </div>
 
-	 <div class="d-flex justify-content-end end-button p-2 w-100">
-		<button id="btn-save" type="submit" class="submit_btn btn btn-success w-100"> FIRMAR DOCUMENTO </button>
-	</div>
+        <div class="d-flex justify-content-end end-button p-2 w-100">
+            <button id="btn-save" type="submit" class="submit_btn btn btn-success w-100"> FIRMAR DOCUMENTO </button>
+        </div>
+    {% endif %}
 </div>
 
+{% if not obj.sign %}
 <script>
     $(document).ready(function() {
         var sigdiv = $("#signature").jSignature({ decor: false, height: "150px", width: "300px" });
@@ -47,4 +56,5 @@
         $('#reset_signature').on('click', function(e){sigdiv.jSignature("reset");});
     });
 </script>
+{% endif %}
 

@@ -16,36 +16,37 @@
         {%csrf_token%}
         <input type="hidden" id="obj" name="obj" value="{{obj.id}}" />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Grupo de Biocidas utilizados" %}
-            <div class="row pt-2">
             {% for item in biocide_list %}
-                <div class="col-6">
-			<input type="checkbox" class="" id="biocide" name="biocide" value="{{item.id}}"/> <strong>{{item.name}}</strong></div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="biocide" name="biocide" value="{{item.id}}"
+                        {%if item.id in obj.bio_ids%}checked{%endif%}>
+                    <label class="form-check-label" for="type-{{item.id}}">{{item.name}}</label>
+                </div>
             {% endfor %}
-            </div>
         </div></div>
-	<br />
+	    <br />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Tipos de Biocidas utilizados" %}
-            <div class="row pt-2">
             {% for item in btype_list %}
-                <div class="col-6">
-                    <input type="checkbox" class="" id="b_type" name="b_type" value="{{item.id}}"/> <strong>{{item.name}}</strong></div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="b_type" name="b_type" value="{{item.id}}"
+                        {%if item.id in obj.bio_type_ids%}checked{%endif%}>
+                    <label class="form-check-label" for="type-{{item.id}}">{{item.name}}</label>
+                </div>
             {% endfor %}
-            </div>
         </div></div>
-	<br />
+	    <br />
         <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Categoría máxima de peligrosidad" %}
-            <div class="row pt-2">
             {% for item in bwarning_list %}
-                <div class="col-6">
-                    <input type="checkbox" class="" id="b_warn" name="b_warn" value="{{item.id}}"/> <strong>{{item.name}}</strong></div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="b_warn" name="b_warn" value="{{item.id}}"
+                        {%if item.id in obj.bio_warn_ids%}checked{%endif%}>
+                    <label class="form-check-label" for="type-{{item.id}}">{{item.name}}</label>
+                </div>
             {% endfor %}
-            </div>
         </div></div>
-	<br />
+	    <br />
     </form>
     <div class="d-flex justify-content-end p-2 end-button">
-        <button class="btn btn-success saveform w-100" data-form="form-bio" data-target="div-main">
-            {% trans "GUARDAR" %}</button>
+        <button class="btn btn-success saveform w-100" data-form="form-bio" data-target="div-main"> {% trans "GUARDAR" %}</button>
     </div>
-
 </div>

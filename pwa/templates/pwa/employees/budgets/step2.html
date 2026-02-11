@@ -1,0 +1,38 @@
+{% load static i18n gestion_tags %}
+
+<div class="underhead">Datos del tratamiento</div>
+<div class="steps-container">
+	<div class="div-steps w-100 m-0">
+		<div class="column"><div class="circle active"><i class="fa fa-check"></i></div></div>
+		<div class="column"><div class="circle active">2</div></div>
+	</div>
+</div>
+<div id="step2" class="row mt-3 m-0">
+    <form class="form m-0" method="POST" action="{% url "pwa-employee-budget-step3" %}" id="form-save">
+        {%csrf_token%}
+        <input type="hidden" id="client" name="client" value="{{client.id}}" />
+        <input type="hidden" id="budget" name="budget" value="{{budget.id}}" />
+        <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Tipo de servicio" %}
+            {% for item in type_list %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="type" name="type" value="{{item.id}}"
+                        {%if item.id in budget.service_ids%}checked{%endif%}>
+                    <label class="form-check-label" for="type-{{item.id}}">{{item.name}}</label>
+                </div>
+            {% endfor %}
+        </div></div>
+	    <br />
+        <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Duración" %}
+            <input type="text" class="form-control" id="duration" name="duration" value="{{budget.duration|default:""}}" /> 
+        </div></div>
+	    <br />
+        <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Estado limpieza y defectos estructurales" %}
+            <input type="text" class="form-control" id="amount" name="amount" value="{{budget.amount|default:""}}" /> 
+        </div></div>
+	    <br />
+        <div class="d-flex justify-content-end p-2 end-button">
+            <button type="submit" class="btn btn-success w-100"> {% trans "GUARDAR" %}</button>
+        {#<button class="btn btn-success saveform w-100" data-form="form-save" data-target="div-main"> {% trans "GUARDAR" %}</button>#}
+        </div>
+    </form>
+</div>

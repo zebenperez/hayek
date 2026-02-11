@@ -2,17 +2,19 @@
 
 <div class="content">
     <div class="row main-th py-3 m-0">
-        <div class="col-3"> {% trans 'Duración' %} </div>
-        <div class="col-3"> {% trans 'Importe' %} </div>
+        <div class="col-2"> {% trans 'Fecha' %} </div>
+        <div class="col-2"> {% trans 'Duración' %} </div>
+        <div class="col-2"> {% trans 'Importe' %} </div>
         <div class="col-4"> {% trans 'Servicio' %} </div>
         <div class="col-2"></div>
     </div>
 
     {% for item in obj.budgets.all %}
         <div class="row list-item pt-2 pb-2 m-0" id="row_{{item.id}}">
-            <div class="col-3"> {{item.duration}} </div>
-            <div class="col-3"> {{item.amount}} </div>
-            <div class="col-4"> {{item.service_type.name}} </div>
+            <div class="col-2"> {{item.date|date:"d-m-Y"}} </div>
+            <div class="col-2"> {{item.duration}} </div>
+            <div class="col-2"> {{item.amount}} </div>
+            <div class="col-4"> {%for b in item.services.all%}{{b.service_type.name}}<br/>{%endfor%} </div>
             <div class="col-2 text-right"> 
                 <a class="btn btn-xs" href="{% url "clients-budgets-email" item.id %}" title="{% trans 'Enviar por email' %}">
                     <i class="fas fa-envelope"></i></a> 
