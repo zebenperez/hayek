@@ -1,12 +1,14 @@
 {% load static i18n gestion_tags %}
 
 <div class="underhead">Datos del tratamiento</div>
+{%comment%}
 <div class="steps-container">
 	<div class="div-steps w-100 m-0">
 		<div class="column"><div class="circle active"><i class="fa fa-check"></i></div></div>
 		<div class="column"><div class="circle active">2</div></div>
 	</div>
 </div>
+{%endcomment%}
 <div id="step2" class="row mt-3 m-0">
     <form class="form m-0" method="POST" action="{% url "pwa-employee-budget-step3" %}" id="form-save">
         {%csrf_token%}

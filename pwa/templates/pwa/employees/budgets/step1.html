@@ -2,12 +2,14 @@
 
 
 <div class="underhead">Datos del cliente</div>
+{%comment%}
 <div class="steps-container">
 	<div class="div-steps w-100 m-0">
 		<div class="column"><div class="circle active">1</div></div>
 		<div class="column"><div class="circle">2</div></div>
 	</div>
 </div>
+{%endcomment%}
 <div id="step1" class="mt-4">
 	<div class="row m-0 p-0">
 		<div class="col-12 text-instruction text-center mb-2">Introduce el DNI/CIF del cliente</div>
@@ -20,6 +22,28 @@
                 <i class="fas fa-search"></i></button>
 		</div>
 	</div>
+</div>
+<div class="underhead mt-4">Nuevo cliente</div>
+    <form class="form m-0" method="POST" action="{% url "pwa-employee-budget-step12" %}" id="form-save">
+        {%csrf_token%}
+        <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Nombre" %}
+            <input type="text" class="form-control" id="name" name="name" value="" /> 
+        </div></div>
+	    <br />
+        <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Teléfono" %}
+            <input type="text" class="form-control" id="phone" name="phone" value="" /> 
+        </div></div>
+	    <br />
+        <div class="col-12"> <div class="text-instruction greybox-sm p-1"> {% trans "Correo electrónico" %}
+            <input type="text" class="form-control" id="email" name="email" value="" /> 
+        </div></div>
+	    <br />
+        <div class="d-flex justify-content-end p-2 end-button">
+            {#<button type="submit" class="btn btn-success w-100"> {% trans "GUARDAR" %}</button>#}
+            <button class="btn btn-success saveform w-100" data-form="form-save" data-target="div-main">{%trans "GUARDAR"%}</button>
+        </div>
+    </form>
+
 </div>
 <div id="client-info"></div>
 

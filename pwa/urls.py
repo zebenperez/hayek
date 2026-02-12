@@ -35,6 +35,7 @@ urlpatterns = [
     path('employee/budget/list/', views.employee_budget_list, name="pwa-employee-budget-list"),
     path('employee/budget/step1/', views.employee_budget_step1, name="pwa-employee-budget-step1"),
     path('employee/budget/step11/', views.employee_budget_step11, name="pwa-employee-budget-step11"),
+    path('employee/budget/step12/', views.employee_budget_step12, name="pwa-employee-budget-step12"),
     path('employee/budget/step2/', views.employee_budget_step2, name="pwa-employee-budget-step2"),
     path('employee/budget/step3/', views.employee_budget_step3, name="pwa-employee-budget-step3"),
 

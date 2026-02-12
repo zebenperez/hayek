@@ -419,7 +419,7 @@ class Budget(models.Model):
     date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fecha'))
 
     #service_type = models.ForeignKey(ServiceType,verbose_name=_('Tipo de servicio'),on_delete=models.SET_NULL,null=True)
-    client = models.ForeignKey(Client,verbose_name=_('Cliente'),on_delete=models.SET_NULL,null=True,related_name="budgets")
+    client = models.ForeignKey(Client,verbose_name=_('Cliente'),on_delete=models.CASCADE,null=True,related_name="budgets")
     employee = models.ForeignKey(Employee,verbose_name=_('Empleado'),on_delete=models.SET_NULL,null=True,related_name="budgets")
 
     def __str__(self):

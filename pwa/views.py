@@ -308,6 +308,16 @@ def employee_budget_step11(request):
     return render(request, "pwa/employees/budgets/step11.html", {"client": client})
 
 @group_required_pwa("employees")
+def employee_budget_step12(request):
+    name = get_param(request.POST, "name")
+    phone = get_param(request.POST, "phone")
+    email = get_param(request.POST, "email")
+    client = Client.objects.create(name=name, phone=phone, email=email)
+    type_list = ServiceType.objects.all()
+    context = {"client": client, "type_list": type_list}
+    return render(request, "pwa/employees/budgets/step2.html", context)
+
+@group_required_pwa("employees")
 def employee_budget_step2(request):
     client = get_or_none(Client, get_param(request.GET, "obj_id"))
     budget = get_or_none(Budget, get_param(request.GET, "budget"))
