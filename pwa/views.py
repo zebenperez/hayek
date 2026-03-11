@@ -195,6 +195,7 @@ def employee_service_step5(request):
         obj = get_or_none(Service, get_param(request.POST, "obj"))
         try:
             obj.date = get_local_date(get_param(request.POST, "date"), get_param(request.POST, "time"))
+            obj.end_date = get_local_date(get_param(request.POST, "end_date"), get_param(request.POST, "end_time"))
             obj.save()
         except:
             pass

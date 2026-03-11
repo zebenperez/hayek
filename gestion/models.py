@@ -290,7 +290,7 @@ class Service(models.Model):
     date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fecha'))
     #code = models.CharField(max_length=12, verbose_name=_('Código'), default=get_service_code)
     #ini_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Inicio'))
-    #end_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fin'))
+    end_date = models.DateTimeField(default=timezone.now, null=True, verbose_name=_('Fin'))
     place_notes = models.TextField(verbose_name = _('Notas'), null=True, default='')
     clean_notes = models.TextField(verbose_name = _('Notas del empleado'), null=True, default='')
     sign = models.ImageField(upload_to=upload_sign, blank=True, verbose_name="Firma", help_text="Select file to upload")

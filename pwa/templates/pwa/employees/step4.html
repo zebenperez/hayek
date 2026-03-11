@@ -24,7 +24,6 @@
             <input type="time" class="form-control" id="time" name="time" value="{{obj.date|local_time|date:"H:i"}}"/> 
         </div>
 
-        {%comment%}
 	    <br /><br />
 	    <div class="col-12 text-instruction greybox-sm p-1 mt-5">{% trans "Fecha y hora de finalización del tratamiento" %} </div>
             <div class="col-7"> <div class="">
@@ -36,7 +35,6 @@
             </div>
 	    <br />
         </div>
-        {%endcomment%}
     </form>
     <div class="d-flex justify-content-end p-2 end-button">
         <button class="btn btn-success saveform w-100" data-form="form-time" data-target="div-main"> {% trans "GUARDAR" %}</button>
