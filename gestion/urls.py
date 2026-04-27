@@ -42,6 +42,7 @@ urlpatterns = [
     path('clients/form', views.clients_form, name='clients-form'),
     path('clients/remove', views.clients_remove, name='clients-remove'),
     path('clients/services/<int:obj_id>', views.clients_services, name='clients-services'),
+    path('clients/import', views.clients_import, name='clients-import'),
 
     path('clients/contracts/<int:obj_id>', views.clients_contracts, name='clients-contracts'),
     path('clients/contracts/form', views.clients_contracts_form, name='clients-contracts-form'),

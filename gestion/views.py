@@ -528,7 +528,37 @@ def clients_budgets_email(request, obj_id):
     except Exception as e:
         return render(request, "error_exception.html", {'exc':show_exc(e)})
 
-
+@group_required("admins",)
+def clients_import(request):
+    try:
+        file_list = request.FILES.getlist('file')
+        for f in file_list:
+            dataReader = csv.reader(f.read().decode("utf-8").splitlines(), delimiter=",")
+            i = 0
+            for row in dataReader:
+                if i > 0:
+                    print(row)
+                    name = row[1]
+                    address = row[4]
+                    city = row[5]
+                    cp = row[6]
+                    phone = row[8]
+                    code = row[9]
+                    email = row[66]
+                    #print(nif)
+                    client = Client.objects.filter(code=code).first()
+                    if client == None:
+                        client = Client.objects.create(code=code)
+                    client.name = name
+                    client.phone = phone
+                    client.email = email
+                    client.address = f'{address}, {cp}, {city}'
+                    client.save()
+                i += 1
+    except Exception as e:
+        print(e)
+    return render(request, "clients/clients-list.html", {"items": get_clients(request)})
+ 
 '''
     EMPLOYEE
 '''

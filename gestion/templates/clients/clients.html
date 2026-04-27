@@ -5,7 +5,13 @@
     <div class="row toolbar-search p-2 m-0">{% include "clients/clients-search.html" %}</div>
     <div class="content mt-4">
         <div class="toolbar-content py-3">
-            <h2 class="pathway b-right"><i class="fas fa-users"></i>{#<span id="items-counter" class="badge badge-secondary">{{items|length}}</span>#}</h2>
+            <h2 class="pathway b-right"><i class="fas fa-users"></i>
+                {#<span id="items-counter" class="badge badge-secondary">{{items|length}}</span>#}</h2>
+
+            <label for="file" class="btn btn-sm new"> <i class="fas fa-upload"></i>
+                <span class="d-none d-sm-block">{%trans "Elegir"%}&nbsp;{%trans "Archivo de Clientes"%}</span></label>
+            <input type="file" class="multiupload d-none" name="file" id="file" data-url="{%url 'clients-import'%}" 
+                    data-target="client-list" data-obj-id="" data-field="" data-folder="" data-csrf-token="{{csrf_token}}" multiple/>
 
             <button type="button" class="btn btn-sm btn-success ark new btn-act" data-url="{%url "clients-list"%}" 
                 data-target="client-list" data-active="True" 
