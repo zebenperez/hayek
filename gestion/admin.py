@@ -8,11 +8,15 @@ class CarAdmin(admin.ModelAdmin):
 class ClientAdmin(admin.ModelAdmin):
     list_per_page = 500
 
+class ClientContractAdmin(admin.ModelAdmin):
+    list_display = ["code", "client"]
+
 class ServiceTypeAdmin(admin.ModelAdmin):
     list_display = ["name", "code"]
 
 admin.site.register(Car, CarAdmin)
 admin.site.register(Client, ClientAdmin)
+admin.site.register(ClientContract, ClientContractAdmin)
 admin.site.register(Employee)
 admin.site.register(Service)
 admin.site.register(Incident)
